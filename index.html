@@ -1,0 +1,373 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="./">
+<title>BTC Trade — Trade Bitcoin & NZB Coin</title>
+
+<style>
+  :root {
+    --navy: #0a1428; --navy-2: #0f1e38; --navy-3: #152a4a;
+    --cyan: #00d4ff; --cyan-2: #00a8cc; --gold: #ffc107;
+    --white: #fff; --gray: #8a9bb8; --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--navy); color: var(--white);
+    min-height: 100vh; overflow-x: hidden;
+  }
+
+  /* ANNOUNCEMENT */
+  .announce-banner {
+    background: linear-gradient(90deg, var(--gold), #ffb400);
+    color: var(--navy); padding: 8px 16px;
+    font-size: 12px; font-weight: 700; text-align: center;
+    display: none;
+  }
+  .announce-banner.show { display: block; }
+
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 24px; border-bottom: 1px solid var(--border);
+    background: rgba(10, 20, 40, 0.85); backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 22px; font-weight: 800; letter-spacing: 1px;
+  }
+  .brand .btc { color: var(--gold); }
+  .brand .trade { color: var(--cyan); }
+  .brand img { height: 36px; width: auto; max-width: 160px; object-fit: contain; border-radius: 6px; }
+
+  .nav-links { display: flex; gap: 12px; }
+  .nav-links a {
+    color: var(--gray); text-decoration: none;
+    padding: 8px 14px; font-size: 14px;
+    border-radius: 8px; transition: all 0.2s;
+  }
+  .nav-links a:hover { color: var(--cyan); background: var(--navy-3); }
+
+  .hero {
+    background:
+      radial-gradient(circle at 20% 20%, rgba(0, 212, 255, 0.15), transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(255, 193, 7, 0.12), transparent 50%),
+      linear-gradient(135deg, var(--navy) 0%, var(--navy-3) 100%);
+    padding: 80px 24px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 212, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 212, 255, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none;
+  }
+  .hero-content { position: relative; z-index: 2; max-width: 900px; margin: 0 auto; }
+  .hero h1 { font-size: 48px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; letter-spacing: -0.5px; }
+  .hero h1 .grad {
+    background: linear-gradient(90deg, var(--cyan), var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero p { color: var(--gray); font-size: 17px; line-height: 1.6; margin-bottom: 36px; max-width: 620px; margin-left: auto; margin-right: auto; }
+  .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-block; padding: 14px 32px; border-radius: 12px;
+    font-size: 15px; font-weight: 700; text-decoration: none;
+    cursor: pointer; border: none; transition: all 0.2s; font-family: inherit;
+  }
+  .btn-gold {
+    background: linear-gradient(90deg, var(--gold), #ffb400); color: var(--navy);
+    box-shadow: 0 8px 24px rgba(255, 193, 7, 0.35);
+  }
+  .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(255, 193, 7, 0.5); }
+  .btn-outline { background: transparent; color: var(--cyan); border: 2px solid var(--cyan); }
+  .btn-outline:hover { background: rgba(0, 212, 255, 0.1); transform: translateY(-2px); }
+
+  .features { padding: 60px 24px; max-width: 1100px; margin: 0 auto; }
+  .section-title { text-align: center; margin-bottom: 48px; }
+  .section-title h2 { font-size: 30px; font-weight: 800; margin-bottom: 10px; }
+  .section-title p { color: var(--gray); font-size: 15px; }
+  .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .feature-card {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 26px; transition: all 0.25s;
+  }
+  .feature-card:hover { border-color: var(--cyan); transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0, 212, 255, 0.12); }
+  .feature-icon {
+    width: 52px; height: 52px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin-bottom: 16px;
+  }
+  .feature-card h3 { font-size: 17px; margin-bottom: 8px; font-weight: 700; }
+  .feature-card p { color: var(--gray); font-size: 14px; line-height: 1.6; }
+
+  .coins { padding: 60px 24px; max-width: 900px; margin: 0 auto; }
+  .coin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .coin-card {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .coin-card.btc { border-color: rgba(255, 193, 7, 0.4); }
+  .coin-card.nzb { border-color: rgba(0, 212, 255, 0.4); }
+  .coin-emoji {
+    font-size: 42px; margin-bottom: 10px;
+    width: 56px; height: 56px; margin-left: auto; margin-right: auto;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .coin-emoji img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
+  .coin-card h3 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  .coin-card.btc h3 { color: var(--gold); }
+  .coin-card.nzb h3 { color: var(--cyan); }
+  .coin-card p { color: var(--gray); font-size: 13px; }
+
+  footer { border-top: 1px solid var(--border); padding: 32px 24px; text-align: center; color: var(--gray); font-size: 13px; background: var(--navy-2); }
+  footer .brand-small { font-size: 18px; font-weight: 800; margin-bottom: 10px; }
+  footer .support-line { margin-top: 10px; font-size: 12px; line-height: 1.8; }
+  footer .support-line a { color: var(--cyan); text-decoration: none; margin: 0 6px; }
+
+  .support-fab {
+    position: fixed; bottom: 24px; right: 24px;
+    width: 60px; height: 60px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+    color: var(--navy); border: none; font-size: 26px; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 212, 255, 0.45);
+    z-index: 999; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s;
+  }
+  .support-fab:hover { transform: scale(1.08); }
+
+  .support-modal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.75); z-index: 1000;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .support-modal.show { display: flex; }
+  .support-box {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 16px; max-width: 440px; width: 100%;
+    padding: 28px; position: relative;
+    animation: popIn 0.25s ease;
+  }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+  .support-box h3 { font-size: 20px; margin-bottom: 6px; }
+  .support-box .sub { color: var(--gray); font-size: 13px; margin-bottom: 20px; }
+  .support-option {
+    display: block; width: 100%; padding: 16px;
+    background: var(--navy-3); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--white);
+    text-decoration: none; margin-bottom: 12px; cursor: pointer;
+    text-align: left; font-family: inherit; transition: all 0.2s;
+  }
+  .support-option:hover { border-color: var(--cyan); background: rgba(0, 212, 255, 0.08); }
+  .support-option .title { display: block; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .support-option .desc { display: block; font-size: 12px; color: var(--gray); }
+  .close-x {
+    position: absolute; top: 14px; right: 16px;
+    background: none; border: none; color: var(--gray);
+    font-size: 24px; cursor: pointer; line-height: 1;
+  }
+  .close-x:hover { color: var(--white); }
+
+  /* MAINTENANCE */
+  .maintenance-screen {
+    position: fixed; inset: 0; background: var(--navy);
+    z-index: 9999; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+  }
+  .maintenance-screen h1 { color: var(--gold); margin-bottom: 12px; font-size: 28px; }
+  .maintenance-screen p { color: var(--gray); font-size: 14px; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 700px) {
+    .hero h1 { font-size: 34px; }
+    .hero { padding: 60px 20px; }
+    .nav-links a { padding: 6px 10px; font-size: 13px; }
+    .brand { font-size: 18px; }
+    .brand img { height: 28px; }
+    .coin-grid { grid-template-columns: 1fr; }
+    .topbar { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- MAINTENANCE SCREEN (hidden by default) -->
+  <div class="maintenance-screen hidden" id="maintenanceScreen">
+    <div>
+      <h1>🚧 Under Maintenance</h1>
+      <p>We'll be back soon. Please check again later.</p>
+    </div>
+  </div>
+
+  <!-- ANNOUNCEMENT -->
+  <div class="announce-banner" id="announceBanner"></div>
+
+  <header class="topbar">
+    <div class="brand" id="brandBox">
+      <span class="btc">BTC</span>
+      <span class="trade">Trade</span>
+    </div>
+    <nav class="nav-links">
+      <a href="login.html">Login</a>
+      <a href="register.html">Register</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Trade <span class="grad">Bitcoin</span> &<br>NZB Coin — <span class="grad">Predict the Move</span></h1>
+      <p>Fast-paced prediction trading platform. Choose UP or DOWN, pick your duration, and watch live prices move in real time.</p>
+      <div class="cta-row">
+        <a href="register.html" class="btn btn-gold">Create Account</a>
+        <a href="login.html" class="btn btn-outline">Login</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="features">
+    <div class="section-title">
+      <h2>Why BTC Trade?</h2>
+      <p>Powerful, fast, secure — built for the modern trader</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card"><div class="feature-icon">⚡</div><h3>Instant Trading</h3><p>Trade in 5 seconds, 10 seconds, or 1 minute. Quick outcomes with real-time price tracking.</p></div>
+      <div class="feature-card"><div class="feature-icon">📈</div><h3>Live Charts</h3><p>Watch live BTC & NZB price movement with smooth candlestick charts.</p></div>
+      <div class="feature-card"><div class="feature-icon">🛡️</div><h3>Secure Wallet</h3><p>Real and demo wallets are completely separate. Your funds stay protected.</p></div>
+      <div class="feature-card"><div class="feature-icon">🎁</div><h3>Free Demo</h3><p>New users get $10 free demo balance to practice before trading real money.</p></div>
+      <div class="feature-card"><div class="feature-icon">💳</div><h3>Fast Payments</h3><p>Deposit & withdraw via JazzCash, EasyPaisa, or cryptocurrency (USDT).</p></div>
+      <div class="feature-card"><div class="feature-icon">👥</div><h3>Referral System</h3><p>Invite friends and track your direct team members from your profile.</p></div>
+    </div>
+  </section>
+
+  <section class="coins">
+    <div class="section-title">
+      <h2>Two Trading Assets</h2>
+      <p>Pick your coin, predict the direction</p>
+    </div>
+    <div class="coin-grid">
+      <div class="coin-card btc">
+        <div class="coin-emoji" id="btcEmoji">🪙</div>
+        <h3>BTC</h3>
+        <p>Bitcoin Prediction</p>
+      </div>
+      <div class="coin-card nzb">
+        <div class="coin-emoji" id="nzbEmoji">💎</div>
+        <h3>NZB Coin</h3>
+        <p>NZB Prediction</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="brand-small" id="footerBrand">
+      <span style="color:var(--gold)">BTC</span>
+      <span style="color:var(--cyan)">Trade</span>
+    </div>
+    <p id="copyrightText">© 2024 BTC Trade. All rights reserved.</p>
+    <div class="support-line" id="footerSupport"></div>
+  </footer>
+
+  <button class="support-fab" id="supportFab" title="Support">💬</button>
+
+  <div class="support-modal" id="supportModal">
+    <div class="support-box">
+      <button class="close-x" id="supportClose">×</button>
+      <h3>Need Help?</h3>
+      <p class="sub">Choose how you want to reach our support team</p>
+      <button class="support-option" id="liveChatBtn">
+        <span class="title">💬 Live Chat with Admin</span>
+        <span class="desc">Real-time chat with our support team</span>
+      </button>
+      <button class="support-option" id="contactReqBtn">
+        <span class="title">📩 Contact Request</span>
+        <span class="desc">Leave your details and we'll reach out</span>
+      </button>
+    </div>
+  </div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC_AOywyrRe4qQi-damJHU3n-ZP3DZPMgk",
+  authDomain: "game-1138b.firebaseapp.com",
+  projectId: "game-1138b",
+  storageBucket: "game-1138b.firebasestorage.app",
+  messagingSenderId: "231323028033",
+  appId: "1:231323028033:web:4497e8d659a2d133f694c0",
+  measurementId: "G-6TW28HG28J"
+});
+const db = getFirestore(app);
+
+// ---------- SUPPORT MODAL ----------
+const fab = document.getElementById("supportFab");
+const modal = document.getElementById("supportModal");
+const closeX = document.getElementById("supportClose");
+fab.addEventListener("click", () => modal.classList.add("show"));
+closeX.addEventListener("click", () => modal.classList.remove("show"));
+modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("show"); });
+document.getElementById("liveChatBtn").addEventListener("click", () => { window.location.href = "support.html?mode=chat"; });
+document.getElementById("contactReqBtn").addEventListener("click", () => { window.location.href = "support.html?mode=contact"; });
+
+// ---------- LIVE: WEBSITE SETTINGS ----------
+onSnapshot(doc(db, "settings", "website"), (snap) => {
+  if (!snap.exists()) return;
+  const s = snap.data();
+
+  // Maintenance
+  if (s.maintenance === "on") {
+    document.getElementById("maintenanceScreen").classList.remove("hidden");
+  } else {
+    document.getElementById("maintenanceScreen").classList.add("hidden");
+  }
+
+  // Announcement
+  const banner = document.getElementById("announceBanner");
+  if (s.announcement && s.announcement.trim() !== "") {
+    banner.textContent = s.announcement;
+    banner.classList.add("show");
+  } else {
+    banner.classList.remove("show");
+  }
+
+  // Website name
+  if (s.name) {
+    document.title = s.name + " — Trade Bitcoin & NZB Coin";
+    document.getElementById("copyrightText").textContent = `© ${new Date().getFullYear()} ${s.name}. All rights reserved.`;
+    document.getElementById("footerBrand").innerHTML =
+      `<span style="color:var(--gold)">${s.name.split(" ")[0] || "BTC"}</span> <span style="color:var(--cyan)">${s.name.split(" ").slice(1).join(" ") || ""}</span>`;
+  }
+
+  // Support info in footer
+  const support = [];
+  if (s.supportEmail) support.push(`📧 <a href="mailto:${s.supportEmail}">${s.supportEmail}</a>`);
+  if (s.supportWhatsApp) support.push(`💬 <a href="https://wa.me/${s.supportWhatsApp.replace(/\D/g, "")}" target="_blank">WhatsApp</a>`);
+  document.getElementById("footerSupport").innerHTML = support.join(" &nbsp;•&nbsp; ");
+});
+
+// ---------- LIVE: LOGOS ----------
+onSnapshot(doc(db, "settings", "logos"), (snap) => {
+  if (!snap.exists()) return;
+  const l = snap.data();
+  const brand = document.getElementById("brandBox");
+  if (l.main && l.main.trim() !== "") {
+    brand.innerHTML = `<img src="${l.main}" alt="Logo" onerror="this.outerHTML='<span class=&quot;btc&quot;>BTC</span> <span class=&quot;trade&quot;>Trade</span>'">`;
+  }
+  if (l.BTC && l.BTC.trim() !== "") {
+    document.getElementById("btcEmoji").innerHTML = `<img src="${l.BTC}" onerror="this.parentNode.textContent='🪙'">`;
+  }
+  if (l.NZB && l.NZB.trim() !== "") {
+    document.getElementById("nzbEmoji").innerHTML = `<img src="${l.NZB}" onerror="this.parentNode.textContent='💎'">`;
+  }
+});
+</script>
+</body>
+</html>

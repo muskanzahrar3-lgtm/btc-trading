@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="./">
+<title>BTC Trade — Support</title>
+<style>
+  :root {
+    --navy: #0a1428; --navy-2: #0f1e38; --navy-3: #152a4a;
+    --cyan: #00d4ff; --cyan-2: #00a8cc; --gold: #ffc107;
+    --white: #fff; --gray: #8a9bb8; --red: #ff4757; --green: #2ed573;
+    --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--navy); color: var(--white); min-height: 100vh;
+  }
+  .app-header {
+    background: var(--navy-2); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+  }
+  .back-btn { color: var(--white); text-decoration: none; font-size: 22px; padding-right: 8px; }
+  .header-brand { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  .header-brand .btc { color: var(--gold); }
+  .header-brand .trade { color: var(--cyan); }
+  .main-content { padding: 16px; max-width: 700px; margin: 0 auto; }
+  .page-title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .page-sub { font-size: 13px; color: var(--gray); margin-bottom: 20px; }
+  .mode-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 20px; }
+  .mode-card {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; cursor: pointer;
+    transition: all 0.2s; text-align: left;
+  }
+  .mode-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+  .mode-card .icon { font-size: 26px; margin-bottom: 6px; }
+  .mode-card h3 { font-size: 16px; margin-bottom: 4px; }
+  .mode-card p { font-size: 12px; color: var(--gray); }
+  .chat-wrap {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+    display: flex; flex-direction: column;
+    height: calc(100vh - 180px); min-height: 400px;
+  }
+  .chat-header {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    background: var(--navy-3); display: flex; align-items: center; gap: 10px;
+  }
+  .chat-header .admin-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 8px var(--green);
+  }
+  .chat-header h3 { font-size: 14px; }
+  .chat-header .status { font-size: 11px; color: var(--gray); }
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg {
+    max-width: 78%; padding: 10px 14px; border-radius: 14px;
+    font-size: 14px; line-height: 1.45; word-wrap: break-word;
+  }
+  .msg.user {
+    align-self: flex-end; background: var(--cyan); color: var(--navy);
+    border-bottom-right-radius: 4px;
+  }
+  .msg.admin {
+    align-self: flex-start; background: var(--navy-3); color: var(--white);
+    border-bottom-left-radius: 4px;
+  }
+  .msg .time { font-size: 10px; opacity: 0.65; margin-top: 4px; display: block; }
+  .chat-input-bar {
+    padding: 10px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px; background: var(--navy-2);
+  }
+  .chat-input-bar input {
+    flex: 1; padding: 12px 14px;
+    background: var(--navy); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--white); font-size: 14px;
+    outline: none; font-family: inherit;
+  }
+  .chat-input-bar input:focus { border-color: var(--cyan); }
+  .send-btn {
+    padding: 0 18px; background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+    color: var(--navy); border: none; border-radius: 10px;
+    font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  .contact-form {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+  }
+  .contact-form .note-top {
+    background: rgba(0,212,255,0.08);
+    border-left: 3px solid var(--cyan);
+    padding: 12px; border-radius: 0 8px 8px 0;
+    font-size: 13px; color: var(--white);
+    margin-bottom: 16px; line-height: 1.5;
+  }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--gray); margin-bottom: 5px; }
+  .field input, .field textarea {
+    width: 100%; padding: 12px 14px;
+    background: var(--navy); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--white); font-size: 15px;
+    outline: none; font-family: inherit;
+  }
+  .field textarea { resize: vertical; min-height: 100px; }
+  .field input:focus, .field textarea:focus { border-color: var(--cyan); }
+  .btn-primary {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+    color: var(--navy); border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+  .success-box {
+    background: rgba(46,213,115,0.1); border: 1px solid var(--green);
+    border-radius: 12px; padding: 20px; text-align: center; margin-top: 14px;
+  }
+  .success-box h3 { color: var(--green); margin-bottom: 8px; }
+  .success-box p { font-size: 13px; color: var(--gray); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <a href="dashboard.html" class="back-btn">←</a>
+    <div class="header-brand"><span class="btc">BTC</span> <span class="trade">Trade</span></div>
+    <div></div>
+  </header>
+
+  <main class="main-content">
+    <div id="landingView">
+      <div class="page-title">Support</div>
+      <div class="page-sub">Choose how you want to contact us</div>
+      <div class="mode-grid">
+        <div class="mode-card" id="openChat">
+          <div class="icon">💬</div>
+          <h3>Live Chat with Admin</h3>
+          <p>Real-time chat with our support team</p>
+        </div>
+        <div class="mode-card" id="openContact">
+          <div class="icon">📩</div>
+          <h3>Contact Request</h3>
+          <p>Leave your details and we'll reach out</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="chatView" class="hidden">
+      <div class="chat-wrap">
+        <div class="chat-header">
+          <div class="admin-dot"></div>
+          <div>
+            <h3>BTC Trade Support</h3>
+            <div class="status" id="chatStatus">Connecting...</div>
+          </div>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div style="text-align:center;color:var(--gray);font-size:12px;padding:20px;">No messages yet. Say hello! 👋</div>
+        </div>
+        <div class="chat-input-bar">
+          <input type="text" id="chatInput" placeholder="Type your message..." maxlength="500">
+          <button class="send-btn" id="chatSend">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="contactView" class="hidden">
+      <div class="page-title">Contact Request</div>
+      <div class="page-sub">Fill the form and we'll get back to you</div>
+      <div class="contact-form">
+        <div class="note-top">
+          Our support team will contact you on your provided email address or phone number to resolve your issue.
+        </div>
+        <div class="field"><label>Your Name</label><input type="text" id="cName" placeholder="Your full name"></div>
+        <div class="field"><label>Email or Phone (with country code)</label><input type="text" id="cContact" placeholder="you@gmail.com or +923XXXXXXXXX"></div>
+        <div class="field"><label>Message / Problem Details</label><textarea id="cMessage" placeholder="Describe your issue..."></textarea></div>
+        <button class="btn-primary" id="contactSubmit">Submit Request</button>
+        <div class="success-box hidden" id="contactSuccess">
+          <h3>✅ Request Sent</h3>
+          <p>Our team will contact you shortly on your provided contact method.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, addDoc, collection,
+  onSnapshot, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC_AOywyrRe4qQi-damJHU3n-ZP3DZPMgk",
+  authDomain: "game-1138b.firebaseapp.com",
+  projectId: "game-1138b",
+  storageBucket: "game-1138b.firebasestorage.app",
+  messagingSenderId: "231323028033",
+  appId: "1:231323028033:web:4497e8d659a2d133f694c0",
+  measurementId: "G-6TW28HG28J"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let chatUnsub = null;
+
+const params = new URLSearchParams(window.location.search);
+const mode = params.get("mode");
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace("login.html"); return; }
+  currentUser = user;
+  if (mode === "chat") openChat();
+  else if (mode === "contact") openContact();
+});
+
+document.getElementById("openChat").onclick = () => openChat();
+document.getElementById("openContact").onclick = () => openContact();
+
+function openChat() {
+  document.getElementById("landingView").classList.add("hidden");
+  document.getElementById("contactView").classList.add("hidden");
+  document.getElementById("chatView").classList.remove("hidden");
+  startChat();
+}
+function openContact() {
+  document.getElementById("landingView").classList.add("hidden");
+  document.getElementById("chatView").classList.add("hidden");
+  document.getElementById("contactView").classList.remove("hidden");
+}
+
+async function startChat() {
+  if (!currentUser) return;
+  const chatRef = doc(db, "chats", currentUser.uid);
+
+  try {
+    // Create chat doc if missing (for admin list visibility)
+    const cSnap = await getDoc(chatRef);
+    if (!cSnap.exists()) {
+      await setDoc(chatRef, {
+        uid: currentUser.uid,
+        email: currentUser.email || "",
+        name: currentUser.displayName || (currentUser.email || "").split("@")[0] || "User",
+        lastMessage: "",
+        lastMessageAt: serverTimestamp(),
+        lastSender: ""
+      });
+    }
+    document.getElementById("chatStatus").textContent = "Connected";
+
+    // Listen WITHOUT orderBy (empty collection works instantly)
+    if (chatUnsub) chatUnsub();
+    chatUnsub = onSnapshot(
+      collection(db, "chats", currentUser.uid, "messages"),
+      (snap) => {
+        const box = document.getElementById("chatMessages");
+        box.innerHTML = "";
+
+        if (snap.empty) {
+          box.innerHTML = '<div style="text-align:center;color:var(--gray);font-size:12px;padding:20px;">No messages yet. Say hello! 👋</div>';
+          return;
+        }
+
+        // Collect & sort client-side by createdAt
+        const msgs = [];
+        snap.forEach(d => msgs.push(d.data()));
+        msgs.sort((a, b) => {
+          const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+          const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+          return ta - tb;
+        });
+
+        msgs.forEach(m => {
+          const isUser = m.sender === "user";
+          const div = document.createElement("div");
+          div.className = "msg " + (isUser ? "user" : "admin");
+          const time = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : "";
+          div.innerHTML = `${escapeHtml(m.text || "")}<span class="time">${time}</span>`;
+          box.appendChild(div);
+        });
+        box.scrollTop = box.scrollHeight;
+      },
+      (err) => {
+        console.error("Chat listen error:", err);
+        document.getElementById("chatStatus").textContent = "Error: " + (err.code || err.message);
+      }
+    );
+  } catch (e) {
+    console.error("Chat init error:", e);
+    document.getElementById("chatStatus").textContent = "Error: " + (e.code || e.message);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+
+async function sendChat() {
+  if (!currentUser) return;
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  try {
+    await addDoc(collection(db, "chats", currentUser.uid, "messages"), {
+      sender: "user", text, createdAt: serverTimestamp()
+    });
+    await setDoc(doc(db, "chats", currentUser.uid), {
+      uid: currentUser.uid,
+      email: currentUser.email || "",
+      name: currentUser.displayName || (currentUser.email || "").split("@")[0] || "User",
+      lastMessage: text,
+      lastMessageAt: serverTimestamp(),
+      lastSender: "user"
+    }, { merge: true });
+  } catch (e) {
+    alert("Send failed: " + e.message);
+  }
+}
+
+document.getElementById("chatSend").onclick = sendChat;
+document.getElementById("chatInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); sendChat(); }
+});
+
+document.getElementById("contactSubmit").onclick = async () => {
+  if (!currentUser) return;
+  const name = document.getElementById("cName").value.trim();
+  const contact = document.getElementById("cContact").value.trim();
+  const message = document.getElementById("cMessage").value.trim();
+
+  if (!name) return alert("Enter your name");
+  if (!contact) return alert("Enter email or phone");
+  if (!message) return alert("Enter your message");
+
+  const btn = document.getElementById("contactSubmit");
+  btn.disabled = true; btn.textContent = "Sending...";
+  try {
+    await addDoc(collection(db, "contactRequests"), {
+      uid: currentUser.uid,
+      userEmail: currentUser.email || "",
+      name, contact, message,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+    document.getElementById("contactSuccess").classList.remove("hidden");
+    document.getElementById("cName").value = "";
+    document.getElementById("cContact").value = "";
+    document.getElementById("cMessage").value = "";
+    btn.disabled = false; btn.textContent = "Submit Request";
+  } catch (e) {
+    alert("Error: " + e.message);
+    btn.disabled = false; btn.textContent = "Submit Request";
+  }
+};
+</script>
+</body>
+</html>

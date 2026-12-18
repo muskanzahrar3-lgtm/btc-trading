@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="./">
+<title>BTC Trade — Dashboard</title>
+<style>
+  :root {
+    --navy: #0a1428; --navy-2: #0f1e38; --navy-3: #152a4a;
+    --cyan: #00d4ff; --cyan-2: #00a8cc; --gold: #ffc107;
+    --white: #fff; --gray: #8a9bb8; --red: #ff4757; --green: #2ed573;
+    --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--navy); color: var(--white);
+    min-height: 100vh; padding-bottom: 90px;
+  }
+  .announce-banner {
+    background: linear-gradient(90deg, var(--gold), #ffb400);
+    color: var(--navy); padding: 8px 16px;
+    font-size: 12px; font-weight: 700; text-align: center;
+    display: none;
+  }
+  .announce-banner.show { display: block; }
+  .app-header {
+    background: var(--navy-2); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .hamburger { background: none; border: none; color: var(--white); font-size: 22px; cursor: pointer; }
+  .header-brand { font-size: 20px; font-weight: 800; letter-spacing: 1px; }
+  .header-brand .btc { color: var(--gold); text-shadow: 0 0 12px rgba(255,193,7,0.5); }
+  .header-brand .trade { color: var(--cyan); text-shadow: 0 0 12px rgba(0,212,255,0.5); }
+  .header-brand img { height: 30px; width: auto; max-width: 130px; object-fit: contain; border-radius: 6px; }
+  .wallet-pill {
+    background: var(--navy-3); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 12px; font-size: 13px;
+    font-weight: 600; display: flex; align-items: center; gap: 6px;
+  }
+  .wallet-pill .acct { color: var(--gray); font-size: 10px; letter-spacing: 1px; }
+  .wallet-pill .bal { color: var(--cyan); }
+  body[data-account="demo"] .wallet-pill .bal,
+  body[data-account="demo"] .wallet-pill .acct { color: var(--gold); }
+  .sidebar {
+    position: fixed; top: 0; left: -270px; width: 270px; height: 100vh;
+    background: var(--navy-2); border-right: 1px solid var(--border);
+    transition: left 0.3s; z-index: 300; padding: 20px 0; overflow-y: auto;
+  }
+  .sidebar.open { left: 0; }
+  .sidebar .logo {
+    padding: 0 20px 20px; font-size: 22px; font-weight: 800;
+    border-bottom: 1px solid var(--border); margin-bottom: 12px;
+  }
+  .sidebar .logo .btc { color: var(--gold); }
+  .sidebar .logo .trade { color: var(--cyan); }
+  .sidebar .logo img { max-height: 32px; max-width: 150px; object-fit: contain; }
+  .sidebar a {
+    display: block; padding: 12px 20px; color: var(--gray);
+    text-decoration: none; font-size: 15px;
+    border-left: 3px solid transparent;
+  }
+  .sidebar a:hover, .sidebar a.active {
+    background: var(--navy-3); color: var(--cyan); border-left-color: var(--cyan);
+  }
+  .sidebar .divider { height: 1px; background: var(--border); margin: 8px 0; }
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6); z-index: 250;
+  }
+  .overlay.show { display: block; }
+  .main-content { padding: 16px; max-width: 900px; margin: 0 auto; }
+  .account-card {
+    background: linear-gradient(135deg, #1a2f52, #0f1e38);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px; margin-bottom: 16px;
+    position: relative; overflow: hidden;
+  }
+  .account-card::before {
+    content: ""; position: absolute; top: -50%; right: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle, rgba(0,212,255,0.15), transparent 60%);
+    pointer-events: none;
+  }
+  .account-card.real { border-color: rgba(0,212,255,0.5); box-shadow: 0 0 24px rgba(0,212,255,0.1); }
+  .account-card.demo { border-color: rgba(255,193,7,0.5); box-shadow: 0 0 24px rgba(255,193,7,0.1); }
+  .account-card.demo::before { background: radial-gradient(circle, rgba(255,193,7,0.15), transparent 60%); }
+  .account-card .top-row {
+    display: flex; justify-content: space-between; align-items: center;
+    position: relative; z-index: 1;
+  }
+  .account-card .title { font-size: 16px; font-weight: 700; }
+  .account-card .title small {
+    display: block; font-size: 11px; color: var(--gray);
+    font-weight: 400; margin-top: 2px;
+  }
+  .badge {
+    padding: 4px 10px; border-radius: 6px; font-size: 10px;
+    font-weight: 800; letter-spacing: 1px;
+    background: var(--cyan); color: var(--navy);
+  }
+  body[data-account="demo"] .badge { background: var(--gold); }
+  .account-card .bal-row {
+    display: flex; align-items: baseline; gap: 10px;
+    margin-top: 14px; position: relative; z-index: 1;
+  }
+  .account-card .bal-label {
+    font-size: 11px; color: var(--gray);
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .account-card .bal-amt {
+    font-size: 32px; font-weight: 800; color: var(--cyan);
+    text-shadow: 0 0 20px rgba(0,212,255,0.4);
+  }
+  body[data-account="demo"] .account-card .bal-amt {
+    color: var(--gold); text-shadow: 0 0 20px rgba(255,193,7,0.4);
+  }
+  .account-card .bal-note { font-size: 11px; color: var(--gray); margin-top: 4px; }
+  .btn-gold {
+    width: 100%; padding: 14px; border-radius: 12px;
+    background: linear-gradient(90deg, var(--gold), #ffb400);
+    color: var(--navy); font-weight: 700; font-size: 14px;
+    border: none; cursor: pointer; margin-bottom: 16px;
+    box-shadow: 0 6px 20px rgba(255,193,7,0.3);
+  }
+  .btn-gold:active { transform: scale(0.98); }
+  .section-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 20px 0 12px;
+  }
+  .section-head h3 { font-size: 15px; font-weight: 700; letter-spacing: 0.5px; }
+  .section-head .live-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); margin-right: 6px;
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+  .market-list { display: flex; flex-direction: column; gap: 10px; }
+  .market-row {
+    background: linear-gradient(135deg, #13253f, #0f1e38);
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: all 0.2s;
+    text-decoration: none; color: inherit;
+    position: relative; overflow: hidden;
+  }
+  .market-row:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 4px 16px rgba(0,212,255,0.15);
+    transform: translateY(-1px);
+  }
+  .market-row:active { transform: scale(0.99); }
+  .coin-logo {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    object-fit: contain; overflow: hidden;
+  }
+  .coin-logo img { width: 100%; height: 100%; object-fit: contain; }
+  .coin-logo.btc { background: linear-gradient(135deg, #f7931a, #ffb400); color: #fff; }
+  .coin-logo.nzb { background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--navy); }
+  .coin-logo.ltc { background: linear-gradient(135deg, #c4c4c4, #7d7d7d); color: #fff; }
+  .coin-logo.eth { background: linear-gradient(135deg, #8b9dc3, #627eea); color: #fff; }
+  .coin-logo.bnb { background: linear-gradient(135deg, #f3ba2f, #f0b90b); color: #181a20; }
+  .coin-logo.sol { background: linear-gradient(135deg, #9945ff, #14f195); color: #fff; }
+  .coin-logo.trx { background: linear-gradient(135deg, #ff060a, #ef0027); color: #fff; }
+  .coin-logo.xrp { background: linear-gradient(135deg, #23292f, #00aae4); color: #fff; }
+  .coin-logo.doge { background: linear-gradient(135deg, #c2a633, #e8c542); color: #fff; }
+  .coin-logo.ada { background: linear-gradient(135deg, #0033ad, #2a5ada); color: #fff; }
+  .coin-logo.xau { background: linear-gradient(135deg, #ffd700, #b8860b); color: #000; }
+  .coin-logo.xag { background: linear-gradient(135deg, #c0c0c0, #808080); color: #000; }
+  .coin-logo.eur { background: linear-gradient(135deg, #003399, #0055cc); color: #fff; }
+  .coin-logo.gbp { background: linear-gradient(135deg, #cf142b, #8b0000); color: #fff; }
+  .coin-logo.jpy { background: linear-gradient(135deg, #bc002d, #8b0000); color: #fff; }
+  .coin-logo.aud { background: linear-gradient(135deg, #00843d, #005a2a); color: #fff; }
+  .coin-logo.cad { background: linear-gradient(135deg, #ff0000, #cc0000); color: #fff; }
+  .coin-info { flex: 1; min-width: 0; }
+  .coin-info .name { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+  .coin-info .sub { font-size: 11px; color: var(--gray); margin-top: 3px; }
+
+  /* SPARKLINE (smooth) */
+  .coin-spark { width: 60px; height: 32px; flex-shrink: 0; }
+  .coin-spark svg { width: 100%; height: 100%; overflow: visible; }
+  .coin-spark polyline {
+    transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  .coin-price-wrap { text-align: right; flex-shrink: 0; min-width: 108px; }
+  .coin-price { font-size: 15px; font-weight: 800; letter-spacing: 0.3px; }
+  .coin-change {
+    font-size: 12px; font-weight: 600; margin-top: 3px;
+    display: inline-block; padding: 2px 6px; border-radius: 4px;
+  }
+  .coin-change.up { color: var(--green); background: rgba(46,213,115,0.12); }
+  .coin-change.down { color: var(--red); background: rgba(255,71,87,0.12); }
+  .info-box {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; font-size: 13px;
+    color: var(--gray); line-height: 1.8; margin-top: 14px;
+  }
+  .info-box.demo-warn {
+    border-color: rgba(255,193,7,0.4);
+    background: rgba(255,193,7,0.06); color: var(--gold);
+  }
+  .hidden { display: none !important; }
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #000; border-top: 1px solid #1a1a1a;
+    display: flex; justify-content: space-around;
+    padding: 8px 0 10px; z-index: 200;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+  }
+  .bottom-nav a {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-decoration: none;
+    color: #fff; font-size: 11px; font-weight: 600;
+    flex: 1; padding: 6px 4px; gap: 4px;
+    transition: color 0.2s;
+  }
+  .bottom-nav a:hover { color: var(--cyan); }
+  .bottom-nav .icon-wrap {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: #1a1a1a; border: 1px solid #333;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bottom-nav svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2; }
+  .maintenance-screen {
+    position: fixed; inset: 0; background: var(--navy);
+    z-index: 9999; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+  }
+  .maintenance-screen h1 { color: var(--gold); margin-bottom: 12px; }
+  .maintenance-screen p { color: var(--gray); font-size: 14px; }
+</style>
+</head>
+<body data-account="real">
+
+  <div class="maintenance-screen hidden" id="maintenanceScreen">
+    <div>
+      <h1>🚧 Under Maintenance</h1>
+      <p>We'll be back soon. Please check again later.</p>
+    </div>
+  </div>
+
+  <div class="announce-banner" id="announceBanner"></div>
+
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="logo" id="sidebarLogo"><span class="btc">BTC</span> <span class="trade">Trade</span></div>
+    <a href="dashboard.html" class="active">Home</a>
+    <a href="trading.html">Trading</a>
+    <a href="wallet.html" class="real-only">Wallet</a>
+    <a href="deposit.html" class="real-only">Deposit</a>
+    <a href="withdrawal.html" class="real-only">Withdrawal</a>
+    <a href="wallet.html" class="demo-only hidden">Demo Wallet</a>
+    <a href="profile.html">Profile</a>
+    <a href="support.html">Support</a>
+    <div class="divider"></div>
+    <a href="#" id="switchBtn">Switch to Demo Account</a>
+    <a href="#" id="logoutBtn">Logout</a>
+  </aside>
+
+  <header class="app-header">
+    <button class="hamburger" id="menuBtn">☰</button>
+    <div class="header-brand" id="headerLogo"><span class="btc">BTC</span> <span class="trade">Trade</span></div>
+    <div class="wallet-pill">
+      <span class="acct" id="acctLabel">REAL</span>
+      <span class="bal" id="headerBal">$0.00</span>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <div class="account-card real" id="accountCard">
+      <div class="top-row">
+        <div class="title" id="accountTitle">
+          Real Account
+          <small id="accountSub">Live — real USD wallet</small>
+        </div>
+        <span class="badge" id="accountBadge">REAL</span>
+      </div>
+      <div class="bal-row">
+        <span class="bal-label" id="balLabel">REAL WALLET</span>
+        <span class="bal-amt" id="mainBal">$0.00</span>
+      </div>
+      <div class="bal-note" id="balNote">Available for withdrawal</div>
+    </div>
+
+    <div class="hidden" id="addFundsWrap">
+      <button class="btn-gold" id="addFundsBtn">+ ADD FUNDS ($10)</button>
+    </div>
+
+    <div class="section-head">
+      <h3><span class="live-dot"></span>Live Markets</h3>
+    </div>
+
+    <div class="market-list" id="marketList">
+
+      <a href="trading.html?coin=BTC" class="market-row" data-sym="BTC">
+        <div class="coin-logo btc" id="logoBTC">₿</div>
+        <div class="coin-info"><div class="name">BTC</div><div class="sub">Bitcoin</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="btcSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="btcPrice">$0</div><div class="coin-change up" id="btcChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=ETH" class="market-row" data-sym="ETH">
+        <div class="coin-logo eth" id="logoETH">Ξ</div>
+        <div class="coin-info"><div class="name">ETH</div><div class="sub">Ethereum</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="ethSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="ethPrice">$0</div><div class="coin-change up" id="ethChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=LTC" class="market-row" data-sym="LTC">
+        <div class="coin-logo ltc" id="logoLTC">Ł</div>
+        <div class="coin-info"><div class="name">LTC</div><div class="sub">Litecoin</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="ltcSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,22 20,18 30,16 40,19 50,14 60,12"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="ltcPrice">$0</div><div class="coin-change up" id="ltcChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=SOL" class="market-row" data-sym="SOL">
+        <div class="coin-logo sol" id="logoSOL">S</div>
+        <div class="coin-info"><div class="name">SOL</div><div class="sub">Solana</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="solSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="solPrice">$0</div><div class="coin-change up" id="solChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=XRP" class="market-row" data-sym="XRP">
+        <div class="coin-logo xrp" id="logoXRP">X</div>
+        <div class="coin-info"><div class="name">XRP</div><div class="sub">Ripple</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="xrpSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="xrpPrice">$0</div><div class="coin-change up" id="xrpChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=BNB" class="market-row" data-sym="BNB">
+        <div class="coin-logo bnb" id="logoBNB">B</div>
+        <div class="coin-info"><div class="name">BNB</div><div class="sub">Binance Coin</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="bnbSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="bnbPrice">$0</div><div class="coin-change up" id="bnbChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=DOGE" class="market-row" data-sym="DOGE">
+        <div class="coin-logo doge" id="logoDOGE">D</div>
+        <div class="coin-info"><div class="name">DOGE</div><div class="sub">Dogecoin</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="dogeSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="dogePrice">$0</div><div class="coin-change up" id="dogeChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=TRX" class="market-row" data-sym="TRX">
+        <div class="coin-logo trx" id="logoTRX">T</div>
+        <div class="coin-info"><div class="name">TRX</div><div class="sub">TRON</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="trxSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="trxPrice">$0</div><div class="coin-change up" id="trxChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=ADA" class="market-row" data-sym="ADA">
+        <div class="coin-logo ada" id="logoADA">A</div>
+        <div class="coin-info"><div class="name">ADA</div><div class="sub">Cardano</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="adaSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="adaPrice">$0</div><div class="coin-change up" id="adaChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=XAU" class="market-row" data-sym="XAU">
+        <div class="coin-logo xau" id="logoXAU">Au</div>
+        <div class="coin-info"><div class="name">XAU/USD</div><div class="sub">Gold</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="xauSpark" fill="none" stroke="#ffd700" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="xauPrice">$0</div><div class="coin-change up" id="xauChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=XAG" class="market-row" data-sym="XAG">
+        <div class="coin-logo xag" id="logoXAG">Ag</div>
+        <div class="coin-info"><div class="name">XAG/USD</div><div class="sub">Silver</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="xagSpark" fill="none" stroke="#c0c0c0" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="xagPrice">$0</div><div class="coin-change up" id="xagChange">+0.00%</div></div>
+      </a>
+
+     <a href="trading.html?coin=EURUSD" class="market-row" data-sym="EURUSD">
+        <div class="coin-logo eur" id="logoEUR">€</div>
+        <div class="coin-info"><div class="name">EUR/USD</div><div class="sub">Euro / US Dollar</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="eurSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="eurPrice">$0</div><div class="coin-change up" id="eurChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=GBPUSD" class="market-row" data-sym="GBPUSD">
+        <div class="coin-logo gbp" id="logoGBP">£</div>
+        <div class="coin-info"><div class="name">GBP/USD</div><div class="sub">British Pound / US Dollar</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="gbpSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="gbpPrice">$0</div><div class="coin-change up" id="gbpChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=USDJPY" class="market-row" data-sym="USDJPY">
+        <div class="coin-logo jpy" id="logoJPY">¥</div>
+        <div class="coin-info"><div class="name">USD/JPY</div><div class="sub">US Dollar / Japanese Yen</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="jpySpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="jpyPrice">$0</div><div class="coin-change up" id="jpyChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=AUDUSD" class="market-row" data-sym="AUDUSD">
+        <div class="coin-logo aud" id="logoAUD">$</div>
+        <div class="coin-info"><div class="name">AUD/USD</div><div class="sub">Australian Dollar / US Dollar</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="audSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="audPrice">$0</div><div class="coin-change up" id="audChange">+0.00%</div></div>
+      </a>
+
+      <a href="trading.html?coin=USDCAD" class="market-row" data-sym="USDCAD">
+        <div class="coin-logo cad" id="logoCAD">C$</div>
+        <div class="coin-info"><div class="name">USD/CAD</div><div class="sub">US Dollar / Canadian Dollar</div></div>
+        <div class="coin-spark"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline id="cadSpark" fill="none" stroke="#2ed573" stroke-width="2" points="0,20 10,18 20,22 30,15 40,12 50,16 60,10"/></svg></div>
+        <div class="coin-price-wrap"><div class="coin-price" id="cadPrice">$0</div><div class="coin-change up" id="cadChange">+0.00%</div></div>
+      </a>
+
+    </div>
+
+    <div class="info-box demo-warn hidden" id="demoInfo">
+      Demo Account: balance is virtual — cannot be withdrawn or transferred to Real Account.
+    </div>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="trading.html">
+      <span class="icon-wrap">
+        <svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg>
+      </span>
+      Trade
+    </a>
+    <a href="deposit.html" class="real-only">
+      <span class="icon-wrap">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+      </span>
+      Deposit
+    </a>
+    <a href="withdrawal.html" class="real-only">
+      <span class="icon-wrap">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+      </span>
+      Withdraw
+    </a>
+    <a href="profile.html">
+      <span class="icon-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
+      </span>
+      Profile
+    </a>
+  </nav>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC_AOywyrRe4qQi-damJHU3n-ZP3DZPMgk",
+  authDomain: "game-1138b.firebaseapp.com",
+  projectId: "game-1138b",
+  storageBucket: "game-1138b.firebasestorage.app",
+  messagingSenderId: "231323028033",
+  appId: "1:231323028033:web:4497e8d659a2d133f694c0",
+  measurementId: "G-6TW28HG28J"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null, unsubWallet = null;
+
+const sidebar = document.getElementById("sidebar");
+const overlay = document.getElementById("overlay");
+document.getElementById("menuBtn").onclick = () => { sidebar.classList.add("open"); overlay.classList.add("show"); };
+overlay.onclick = () => { sidebar.classList.remove("open"); overlay.classList.remove("show"); };
+document.getElementById("logoutBtn").onclick = async (e) => { e.preventDefault(); await signOut(auth); window.location.replace("login.html"); };
+
+// ---------- ADMIN LIVE SETTINGS ----------
+onSnapshot(doc(db, "settings", "website"), (snap) => {
+  if (!snap.exists()) return;
+  const s = snap.data();
+  if (s.maintenance === "on") document.getElementById("maintenanceScreen").classList.remove("hidden");
+  else document.getElementById("maintenanceScreen").classList.add("hidden");
+  const banner = document.getElementById("announceBanner");
+  if (s.announcement && s.announcement.trim() !== "") { banner.textContent = s.announcement; banner.classList.add("show"); }
+  else banner.classList.remove("show");
+  if (s.name) document.title = s.name + " — Dashboard";
+});
+
+onSnapshot(doc(db, "settings", "logos"), (snap) => {
+  if (!snap.exists()) return;
+  const l = snap.data();
+  const applyLogo = (id, url, fallback) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (url && url.trim() !== "") el.innerHTML = `<img src="${url}" alt="${fallback}" onerror="this.parentNode.innerHTML='${fallback}'">`;
+  };
+  if (l.header) applyLogo("headerLogo", l.header, '<span class="btc">BTC</span> <span class="trade">Trade</span>');
+  if (l.dashboard) applyLogo("sidebarLogo", l.dashboard, '<span class="btc">BTC</span> <span class="trade">Trade</span>');
+  if (l.BTC) applyLogo("logoBTC", l.BTC, "₿");
+  if (l.ETH) applyLogo("logoETH", l.ETH, "Ξ");
+  if (l.LTC) applyLogo("logoLTC", l.LTC, "Ł");
+  if (l.SOL) applyLogo("logoSOL", l.SOL, "S");
+  if (l.XRP) applyLogo("logoXRP", l.XRP, "X");
+  if (l.BNB) applyLogo("logoBNB", l.BNB, "B");
+  if (l.DOGE) applyLogo("logoDOGE", l.DOGE, "D");
+  if (l.TRX) applyLogo("logoTRX", l.TRX, "T");
+  if (l.ADA) applyLogo("logoADA", l.ADA, "A");
+  if (l.XAU) applyLogo("logoXAU", l.XAU, "Au");
+  if (l.XAG) applyLogo("logoXAG", l.XAG, "Ag");
+  if (l.EURUSD) applyLogo("logoEUR", l.EURUSD, "€");
+  if (l.GBPUSD) applyLogo("logoGBP", l.GBPUSD, "£");
+  if (l.USDJPY) applyLogo("logoJPY", l.USDJPY, "¥");
+  if (l.AUDUSD) applyLogo("logoAUD", l.AUDUSD, "$");
+  if (l.USDCAD) applyLogo("logoCAD", l.USDCAD, "C$");
+});
+
+// ================================================
+//  LIVE MARKET (ALL ASSETS)
+// ================================================
+const BINANCE_SYMBOLS = {
+  BTC: "btcusdt", ETH: "ethusdt", LTC: "ltcusdt", SOL: "solusdt",
+  XRP: "xrpusdt", BNB: "bnbusdt", DOGE: "dogeusdt", TRX: "trxusdt", ADA: "adausdt"
+};
+const BIQUOTE_SYMBOLS = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "XAUUSD", "XAGUSD"];
+
+const prices = {};
+Object.keys(BINANCE_SYMBOLS).forEach(s => prices[s] = { price: 0, prev: 0, spark: [], decimals: s === "DOGE" || s === "TRX" || s === "ADA" ? 5 : 2 });
+BIQUOTE_SYMBOLS.forEach(s => {
+  const key = s.replace("USD", "").replace("USDT", "");
+  prices[key] = { price: 0, prev: 0, spark: [], decimals: key.includes("JPY") ? 3 : key.startsWith("X") ? 2 : 5 };
+});
+
+// ---------- SMOOTH UPDATE ----------
+// Sparkline is only updated every ~3 seconds (not every tick), so it moves slowly
+// & smoothly like Binance. Between updates the polyline uses CSS transition
+// (0.6s cubic-bezier) to glide from old shape to new shape — no jumps.
+const SPARK_UPDATE_MS = 3000;
+const lastSparkUpdate = {};
+
+function updatePriceDisplay(sym, price) {
+  if (!price || isNaN(price)) return;
+  const p = prices[sym];
+  if (!p) return;
+
+  p.prev = p.price;
+  p.price = price;
+
+  // Always update the visible price number (fast, tick-level)
+  const priceEl = document.getElementById(sym.toLowerCase() + "Price");
+  const changeEl = document.getElementById(sym.toLowerCase() + "Change");
+  if (!priceEl) return;
+
+  const dec = p.decimals;
+  priceEl.textContent = dec === 0 ? "$" + Math.round(price).toLocaleString() : "$" + price.toFixed(dec);
+
+  // % change based on sparkline first point
+  const first = p.spark[0] || price;
+  const pct = ((price - first) / first) * 100;
+  changeEl.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%";
+  changeEl.className = "coin-change " + (price >= first ? "up" : "down");
+
+  // Sparkline: throttled — every 3 seconds, push one point
+  const now = Date.now();
+  if (now - (lastSparkUpdate[sym] || 0) >= SPARK_UPDATE_MS) {
+    lastSparkUpdate[sym] = now;
+    p.spark.push(price);
+    if (p.spark.length > 20) p.spark.shift();
+    drawSpark(sym, p);
+  }
+}
+
+function drawSpark(sym, p) {
+  const sparkEl = document.getElementById(sym.toLowerCase() + "Spark");
+  if (!sparkEl || p.spark.length < 2) return;
+
+  const min = Math.min(...p.spark);
+  const max = Math.max(...p.spark);
+  const range = max - min || 1;
+  const pts = p.spark.map((v, i) => {
+    const x = (i / (p.spark.length - 1)) * 60;
+    const y = 28 - ((v - min) / range) * 24;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+
+  sparkEl.setAttribute("points", pts);
+  const pctUp = p.spark[p.spark.length - 1] >= p.spark[0];
+  sparkEl.setAttribute("stroke", pctUp ? "#2ed573" : "#ff4757");
+}
+
+// ---------- BINANCE WEBSOCKET (Combined) ----------
+let binanceWs = null;
+function connectBinanceDashboard() {
+  const streams = Object.values(BINANCE_SYMBOLS).map(s => `${s}@trade`).join("/");
+  const url = `wss://stream.binance.com:9443/stream?streams=${streams}`;
+  binanceWs = new WebSocket(url);
+  binanceWs.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.stream && msg.data && msg.data.p) {
+        const stream = msg.stream;
+        const sym = stream.split("@")[0].toUpperCase().replace("USDT", "");
+        const price = parseFloat(msg.data.p);
+        if (!isNaN(price)) updatePriceDisplay(sym, price);
+      }
+    } catch (e) {}
+  };
+  binanceWs.onclose = () => setTimeout(connectBinanceDashboard, 3000);
+  binanceWs.onerror = () => {};
+}
+connectBinanceDashboard();
+
+// ---------- BIQUOTE SIGNALR (FX + Metals) ----------
+const script = document.createElement("script");
+script.src = "https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.0/dist/browser/signalr.min.js";
+script.onload = () => connectBiquote();
+document.head.appendChild(script);
+
+let biquoteConn = null;
+async function connectBiquote() {
+  try {
+    biquoteConn = new signalR.HubConnectionBuilder()
+      .withUrl("https://biquote.io/hubs/tick")
+      .withAutomaticReconnect()
+      .build();
+    biquoteConn.on("ReceiveTick", (tick) => {
+      const sym = tick.symbol;
+      const key = sym.replace("USD", "");
+      if (prices[key] && tick.mid) updatePriceDisplay(key, parseFloat(tick.mid));
+    });
+    await biquoteConn.start();
+    await biquoteConn.invoke("Subscribe", BIQUOTE_SYMBOLS);
+  } catch (e) {
+    setTimeout(connectBiquote, 5000);
+  }
+}
+
+// ---------- AUTH ----------
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace("login.html"); return; }
+  currentUser = user;
+
+  const uSnap = await getDoc(doc(db, "users", user.uid));
+  if (uSnap.exists()) renderAccount(uSnap.data().accountType || "real");
+  else renderAccount("real");
+
+  if (unsubWallet) unsubWallet();
+  unsubWallet = onSnapshot(doc(db, "wallets", user.uid), (snap) => {
+    if (!snap.exists()) return;
+    const w = snap.data();
+    const acct = document.body.dataset.account || "real";
+    const bal = acct === "real" ? Number(w.real?.usd || 0) : Number(w.demo?.usd || 0);
+    document.getElementById("headerBal").textContent = "$" + bal.toFixed(2);
+    document.getElementById("mainBal").textContent = "$" + bal.toFixed(2);
+  });
+});
+
+function renderAccount(type) {
+  document.body.dataset.account = type;
+  const isDemo = type === "demo";
+  document.getElementById("acctLabel").textContent = isDemo ? "DEMO" : "REAL";
+  document.getElementById("accountTitle").innerHTML =
+    (isDemo ? "Demo Account" : "Real Account") +
+    `<small>${isDemo ? "Practice mode" : "Live — real USD wallet"}</small>`;
+  document.getElementById("accountBadge").textContent = isDemo ? "DEMO" : "REAL";
+  document.getElementById("accountCard").className = "account-card " + (isDemo ? "demo" : "real");
+  document.getElementById("balLabel").textContent = isDemo ? "DEMO WALLET" : "REAL WALLET";
+  document.getElementById("balNote").textContent = isDemo ? "Virtual — practice only" : "Available for withdrawal";
+
+  document.querySelectorAll(".real-only").forEach(el => el.classList.toggle("hidden", isDemo));
+  document.querySelectorAll(".demo-only").forEach(el => el.classList.toggle("hidden", !isDemo));
+  document.getElementById("addFundsWrap").classList.toggle("hidden", !isDemo);
+  document.getElementById("switchBtn").textContent = isDemo ? "Switch to Real Account" : "Switch to Demo Account";
+}
+
+document.getElementById("switchBtn").onclick = async (e) => {
+  e.preventDefault();
+  const current = document.body.dataset.account || "real";
+  const next = current === "real" ? "demo" : "real";
+  await updateDoc(doc(db, "users", currentUser.uid), { accountType: next });
+  renderAccount(next);
+  sidebar.classList.remove("open"); overlay.classList.remove("show");
+};
+
+document.getElementById("addFundsBtn").onclick = async () => {
+  const ref = doc(db, "wallets", currentUser.uid);
+  const s = await getDoc(ref);
+  if (!s.exists()) return alert("Wallet not found");
+  await updateDoc(ref, { "demo.usd": Number(s.data().demo?.usd || 0) + 10 });
+  alert("$10 added to Demo balance");
+};
+</script>
+</body>
+</html>

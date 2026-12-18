@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="./">
+<title>BTC Trade — Profile</title>
+<style>
+  :root {
+    --navy: #0a1428; --navy-2: #0f1e38; --navy-3: #152a4a;
+    --cyan: #00d4ff; --cyan-2: #00a8cc; --gold: #ffc107;
+    --white: #fff; --gray: #8a9bb8; --red: #ff4757; --green: #2ed573;
+    --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--navy); color: var(--white);
+    min-height: 100vh; padding-bottom: 30px;
+  }
+  .app-header {
+    background: var(--navy-2); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+  }
+  .back-btn { color: var(--white); text-decoration: none; font-size: 22px; }
+  .header-brand { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  .header-brand .btc { color: var(--gold); }
+  .header-brand .trade { color: var(--cyan); }
+  .header-brand img { height: 28px; width: auto; max-width: 130px; object-fit: contain; border-radius: 6px; }
+  .wallet-pill {
+    background: var(--navy-3); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 12px; font-size: 13px;
+    font-weight: 600; display: flex; align-items: center; gap: 6px;
+  }
+  .wallet-pill .bal { color: var(--cyan); }
+
+  .main-content { padding: 16px; max-width: 600px; margin: 0 auto; }
+  .avatar-box { text-align: center; margin-bottom: 18px; }
+  .avatar {
+    width: 82px; height: 82px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 800; color: var(--navy);
+    box-shadow: 0 0 30px rgba(0,212,255,0.4);
+    margin-bottom: 10px;
+  }
+  .avatar-box h2 { font-size: 18px; font-weight: 800; }
+  .avatar-box p { font-size: 13px; color: var(--gray); margin-top: 4px; }
+
+  .panel {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; margin-bottom: 14px;
+  }
+  .panel h3 {
+    font-size: 13px; color: var(--gray);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;
+  }
+  .info-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+    font-size: 14px; gap: 12px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .lbl { color: var(--gray); flex-shrink: 0; }
+  .info-row .val { font-weight: 700; word-break: break-all; text-align: right; }
+  .info-row .val.green { color: var(--green); }
+  .info-row .val.red { color: var(--red); }
+
+  .ref-box {
+    background: var(--navy); border: 1px dashed var(--cyan);
+    border-radius: 10px; padding: 12px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .ref-box .val {
+    font-family: monospace; font-size: 14px; color: var(--cyan);
+    font-weight: 800; flex: 1; word-break: break-all;
+  }
+  .copy-btn {
+    background: var(--cyan); color: var(--navy); border: none;
+    border-radius: 6px; padding: 6px 12px; font-size: 12px;
+    font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .team-count {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; font-size: 14px; border-bottom: 1px solid var(--border);
+  }
+  .team-count .num { font-size: 22px; font-weight: 800; color: var(--cyan); }
+  .team-list { margin-top: 10px; }
+  .team-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--navy); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px;
+  }
+  .team-item .name { font-weight: 700; }
+  .team-item .uid { color: var(--gray); font-size: 11px; margin-top: 2px; }
+  .team-item .badge {
+    background: rgba(0,212,255,0.15); color: var(--cyan);
+    padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  }
+  .empty { text-align: center; padding: 20px; color: var(--gray); font-size: 13px; }
+
+  .btn {
+    width: 100%; padding: 13px; border-radius: 10px;
+    border: none; font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: inherit; margin-top: 8px;
+  }
+  .btn-outline { background: transparent; border: 1px solid var(--cyan); color: var(--cyan); }
+  .btn-danger { background: linear-gradient(135deg, var(--red), #c0392b); color: #fff; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <a href="dashboard.html" class="back-btn">←</a>
+    <div class="header-brand" id="headerBrand"><span class="btc">BTC</span> <span class="trade">Trade</span></div>
+    <div class="wallet-pill"><span class="bal" id="headerBal">$0.00</span></div>
+  </header>
+
+  <main class="main-content">
+
+    <div class="avatar-box">
+      <div class="avatar" id="avatar">?</div>
+      <h2 id="userFullName">—</h2>
+      <p id="userEmail">—</p>
+    </div>
+
+    <div class="panel">
+      <h3>Account Info</h3>
+      <div class="info-row"><span class="lbl">User ID</span><span class="val" id="userId">—</span></div>
+      <div class="info-row"><span class="lbl">Status</span><span class="val green" id="userStatus">—</span></div>
+      <div class="info-row"><span class="lbl">Joined</span><span class="val" id="userCreated">—</span></div>
+      <div class="info-row"><span class="lbl">Real Balance</span><span class="val" id="realBal">$0.00</span></div>
+      <div class="info-row"><span class="lbl">Demo Balance</span><span class="val" id="demoBal">$0.00</span></div>
+    </div>
+
+    <div class="panel">
+      <h3>Referral</h3>
+      <div class="ref-box"><span class="val" id="refCode">—</span><button class="copy-btn" id="copyCode">Copy</button></div>
+      <div class="ref-box"><span class="val" id="refLink">—</span><button class="copy-btn" id="copyLink">Copy</button></div>
+    </div>
+
+    <div class="panel">
+      <h3>My Team (Level 1)</h3>
+      <div class="team-count"><span>Direct Referrals</span><span class="num" id="teamCount">0</span></div>
+      <div class="team-list" id="teamList"><div class="empty">Loading team...</div></div>
+    </div>
+
+    <div class="panel">
+      <h3>Actions</h3>
+      <button class="btn btn-outline" id="changePwBtn">Change Password (via email)</button>
+      <button class="btn btn-danger" id="logoutBtn">Logout</button>
+    </div>
+
+  </main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, setDoc, onSnapshot,
+  collection, query, where
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC_AOywyrRe4qQi-damJHU3n-ZP3DZPMgk",
+  authDomain: "game-1138b.firebaseapp.com",
+  projectId: "game-1138b",
+  storageBucket: "game-1138b.firebasestorage.app",
+  messagingSenderId: "231323028033",
+  appId: "1:231323028033:web:4497e8d659a2d133f694c0",
+  measurementId: "G-6TW28HG28J"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let teamUnsub = null;
+
+// ---------- CACHE HELPERS ----------
+const CK = (uid) => "btcProfile_" + uid;
+
+function saveCache(uid, data) {
+  try { localStorage.setItem(CK(uid), JSON.stringify(data)); } catch (e) {}
+}
+function loadCache(uid) {
+  try { return JSON.parse(localStorage.getItem(CK(uid)) || "null"); } catch (e) { return null; }
+}
+
+// ---------- RENDER HELPERS ----------
+function renderProfile(u, user) {
+  const displayName = u.fullName || user.displayName || (user.email || "").split("@")[0] || "User";
+  const email = u.email || user.email || "";
+  document.getElementById("avatar").textContent = displayName.trim().charAt(0).toUpperCase();
+  document.getElementById("userFullName").textContent = displayName;
+  document.getElementById("userEmail").textContent = email;
+  document.getElementById("userId").textContent = u.userId || "—";
+  document.getElementById("userStatus").textContent = (u.status || "active").toUpperCase();
+  document.getElementById("userStatus").className = "val " + (u.status === "blocked" ? "red" : "green");
+  document.getElementById("userCreated").textContent = u.createdAtText || "—";
+
+  const refCode = u.userId || u.referralId || ("U" + user.uid.slice(-6).toUpperCase());
+  document.getElementById("refCode").textContent = refCode;
+  const link = `${window.location.origin}${window.location.pathname.replace("profile.html","register.html")}?ref=${refCode}`;
+  document.getElementById("refLink").textContent = link;
+}
+
+function renderWallet(w) {
+  const real = Number(w.real?.usd || 0);
+  const demo = Number(w.demo?.usd || 0);
+  document.getElementById("realBal").textContent = "$" + real.toFixed(2);
+  document.getElementById("demoBal").textContent = "$" + demo.toFixed(2);
+  document.getElementById("headerBal").textContent = "$" + real.toFixed(2);
+}
+
+function renderTeam(items) {
+  document.getElementById("teamCount").textContent = items.length;
+  const listEl = document.getElementById("teamList");
+  if (items.length === 0) {
+    listEl.innerHTML = '<div class="empty">No referrals yet. Share your referral link!</div>';
+    return;
+  }
+  listEl.innerHTML = "";
+  items.forEach(x => {
+    const item = document.createElement("div");
+    item.className = "team-item";
+    item.innerHTML = `
+      <div>
+        <div class="name">${escapeHtml(x.fullName || x.email || "User")}</div>
+        <div class="uid">ID: ${x.userId || "—"} • ${escapeHtml(x.email || "")}</div>
+      </div>
+      <div class="badge">L1</div>
+    `;
+    listEl.appendChild(item);
+  });
+}
+
+// ---------- HEADER LOGO (cached) ----------
+const logoCache = (() => {
+  try { return JSON.parse(localStorage.getItem("btcLogoCache") || "null"); } catch { return null; }
+})();
+if (logoCache && logoCache.header) {
+  document.getElementById("headerBrand").innerHTML = `<img src="${logoCache.header}" alt="Logo">`;
+}
+onSnapshot(doc(db, "settings", "logos"), (snap) => {
+  if (!snap.exists()) return;
+  const l = snap.data();
+  if (l.header && l.header.trim() !== "") {
+    document.getElementById("headerBrand").innerHTML = `<img src="${l.header}" alt="Logo" onerror="this.parentNode.innerHTML='<span class=&quot;btc&quot;>BTC</span> <span class=&quot;trade&quot;>Trade</span>'">`;
+    try { localStorage.setItem("btcLogoCache", JSON.stringify({ header: l.header })); } catch {}
+  }
+});
+
+// ---------- AUTH ----------
+onAuthStateChanged(auth, (user) => {
+  if (!user) { window.location.replace("login.html"); return; }
+  currentUser = user;
+
+  // STEP 1: Render from cache INSTANTLY (0ms)
+  const cached = loadCache(user.uid);
+  if (cached) {
+    renderProfile(cached.user, user);
+    if (cached.wallet) renderWallet(cached.wallet);
+    if (cached.team) renderTeam(cached.team);
+    document.getElementById("headerBal").textContent = "$" + Number(cached.wallet?.real?.usd || 0).toFixed(2);
+  }
+
+  // STEP 2: Live user doc (background refresh)
+  const userRef = doc(db, "users", user.uid);
+  onSnapshot(userRef, async (snap) => {
+    let u = snap.exists() ? snap.data() : {};
+    const patch = {};
+    if (!u.fullName) patch.fullName = user.displayName || (user.email ? user.email.split("@")[0] : "User");
+    if (!u.email) patch.email = user.email || "";
+    if (!u.userId) patch.userId = "U" + user.uid.slice(-6).toUpperCase();
+    if (!u.referralId) patch.referralId = patch.userId || u.userId;
+    if (!u.status) patch.status = "active";
+    if (!u.accountType) patch.accountType = "real";
+    if (Object.keys(patch).length > 0) {
+      try { await setDoc(userRef, patch, { merge: true }); } catch (e) {}
+      u = { ...u, ...patch };
+    }
+    u.createdAtText = u.createdAt?.toDate ? u.createdAt.toDate().toLocaleDateString() : "—";
+    renderProfile(u, user);
+
+    // Update cache
+    const cur = loadCache(user.uid) || {};
+    cur.user = u;
+    saveCache(user.uid, cur);
+  });
+
+  // STEP 3: Wallet live
+  onSnapshot(doc(db, "wallets", user.uid), (snap) => {
+    if (!snap.exists()) return;
+    const w = snap.data();
+    renderWallet(w);
+    const cur = loadCache(user.uid) || {};
+    cur.wallet = w;
+    saveCache(user.uid, cur);
+  });
+
+  // STEP 4: Team live
+  if (teamUnsub) teamUnsub();
+  const teamQ = query(collection(db, "users"), where("referredBy", "==", user.uid));
+  teamUnsub = onSnapshot(teamQ, (snap) => {
+    const arr = [];
+    snap.forEach(d => arr.push(d.data()));
+    arr.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    renderTeam(arr);
+    const cur = loadCache(user.uid) || {};
+    cur.team = arr.map(x => ({ fullName: x.fullName, email: x.email, userId: x.userId }));
+    saveCache(user.uid, cur);
+  });
+});
+
+// ---------- COPY ----------
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const orig = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = orig, 1000);
+  } catch { alert("Copy failed: " + text); }
+}
+document.getElementById("copyCode").onclick = (e) => copyText(document.getElementById("refCode").textContent, e.target);
+document.getElementById("copyLink").onclick = (e) => copyText(document.getElementById("refLink").textContent, e.target);
+
+document.getElementById("changePwBtn").onclick = async () => {
+  if (!currentUser?.email) return;
+  if (!confirm("Send password reset link to " + currentUser.email + "?")) return;
+  try {
+    await sendPasswordResetEmail(auth, currentUser.email);
+    alert("Reset link sent to your email.");
+  } catch (e) { alert("Error: " + e.message); }
+};
+document.getElementById("logoutBtn").onclick = async () => {
+  await signOut(auth);
+  window.location.replace("login.html");
+};
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+</script>
+</body>
+</html>

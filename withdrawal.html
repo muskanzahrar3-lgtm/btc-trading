@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="./">
+<title>BTC Trade — Withdrawal</title>
+<style>
+  :root {
+    --navy: #0a1428; --navy-2: #0f1e38; --navy-3: #152a4a;
+    --cyan: #00d4ff; --cyan-2: #00a8cc; --gold: #ffc107;
+    --white: #fff; --gray: #8a9bb8; --red: #ff4757; --green: #2ed573;
+    --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--navy); color: var(--white); min-height: 100vh; padding-bottom: 30px;
+  }
+  .app-header {
+    background: var(--navy-2); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+  }
+  .back-btn { color: var(--white); text-decoration: none; font-size: 22px; }
+  .header-brand { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  .header-brand .btc { color: var(--gold); }
+  .header-brand .trade { color: var(--cyan); }
+  .header-brand img { height: 28px; width: auto; max-width: 130px; object-fit: contain; border-radius: 6px; }
+  .wallet-pill {
+    background: var(--navy-3); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 12px; font-size: 13px;
+    font-weight: 600; display: flex; align-items: center; gap: 6px;
+  }
+  .wallet-pill .bal { color: var(--cyan); }
+
+  .main-content { padding: 16px; max-width: 600px; margin: 0 auto; }
+  .page-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--gray); margin-bottom: 18px; }
+
+  /* BALANCE BOX */
+  .balance-box {
+    background: linear-gradient(135deg, #1a2f52, #0f1e38);
+    border: 1px solid rgba(0,212,255,0.5);
+    border-radius: 14px; padding: 16px 18px; margin-bottom: 16px;
+  }
+  .balance-box .lbl {
+    font-size: 11px; color: var(--gray);
+    text-transform: uppercase; letter-spacing: 1.5px;
+  }
+  .balance-box .amt {
+    font-size: 28px; font-weight: 800; color: var(--cyan);
+    margin-top: 6px; text-shadow: 0 0 20px rgba(0,212,255,0.4);
+  }
+  .balance-box .sub { font-size: 12px; color: var(--gray); margin-top: 4px; }
+
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .cat-card {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px 14px;
+    text-align: center; cursor: pointer; transition: all 0.2s;
+  }
+  .cat-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+  .cat-card.active {
+    border-color: var(--cyan);
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), var(--navy-2));
+    box-shadow: 0 0 20px rgba(0,212,255,0.2);
+  }
+  .cat-card .icon { font-size: 28px; margin-bottom: 8px; }
+  .cat-card .name { font-size: 14px; font-weight: 700; }
+  .cat-card .desc { font-size: 11px; color: var(--gray); margin-top: 3px; }
+
+  .panel {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px; margin-bottom: 14px;
+  }
+  .panel h3 {
+    font-size: 14px; font-weight: 700; margin-bottom: 12px;
+    text-transform: uppercase; letter-spacing: 1px; color: var(--gray);
+  }
+
+  .method-row {
+    display: flex; gap: 8px; margin-bottom: 14px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .method-row::-webkit-scrollbar { display: none; }
+  .method-btn {
+    flex-shrink: 0; padding: 10px 14px; border-radius: 10px;
+    background: var(--navy-3); border: 1px solid var(--border);
+    color: var(--white); font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .method-btn img { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; }
+  .method-btn.active {
+    background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+    color: var(--navy); border-color: var(--cyan);
+  }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--gray); margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%; padding: 12px 14px; background: var(--navy);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--white); font-size: 15px; outline: none; font-family: inherit;
+  }
+  .field input:focus, .field select:focus { border-color: var(--cyan); }
+
+  .amount-calc {
+    font-size: 14px; color: var(--gold); font-weight: 700;
+    margin-top: -8px; margin-bottom: 12px; min-height: 18px;
+  }
+
+  .btn-submit {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--gold), #ffb400);
+    color: var(--navy); border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .btn-submit:disabled { opacity: 0.6; cursor: wait; }
+
+  .note {
+    font-size: 12px; color: var(--gray); line-height: 1.6;
+    margin-top: 12px; padding: 12px;
+    background: rgba(255,193,7,0.08);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .hidden { display: none !important; }
+  .empty { text-align: center; padding: 24px; color: var(--gray); font-size: 13px; }
+
+  .success-box {
+    background: rgba(46,213,115,0.1); border: 1px solid var(--green);
+    border-radius: 12px; padding: 20px; text-align: center; margin-top: 14px;
+  }
+  .success-box h3 { color: var(--green); margin-bottom: 8px; }
+  .success-box p { font-size: 13px; color: var(--gray); }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <a href="wallet.html" class="back-btn">←</a>
+    <div class="header-brand" id="headerBrand"><span class="btc">BTC</span> <span class="trade">Trade</span></div>
+    <div class="wallet-pill"><span class="bal" id="headerBal">$0.00</span></div>
+  </header>
+
+  <main class="main-content">
+    <div class="page-title">Withdraw Funds</div>
+    <div class="page-sub">Withdraw to your wallet or bank</div>
+
+    <div class="balance-box">
+      <div class="lbl">Available Real Balance</div>
+      <div class="amt" id="availBal">$0.00</div>
+      <div class="sub" id="limitsSub">Min withdrawal: $1</div>
+    </div>
+
+    <div class="cat-grid">
+      <div class="cat-card" data-cat="pk">
+        <div class="icon">🇵🇰</div>
+        <div class="name">Pakistani Wallet</div>
+        <div class="desc">JazzCash / EasyPaisa / Bank</div>
+      </div>
+      <div class="cat-card" data-cat="crypto">
+        <div class="icon">₿</div>
+        <div class="name">Cryptocurrency</div>
+        <div class="desc">USDT (TRC20 / BEP20 / ERC20)</div>
+      </div>
+    </div>
+
+    <!-- PAKISTAN PANEL -->
+    <div id="pkPanel" class="hidden">
+      <div class="panel">
+        <h3>Select Withdrawal Method</h3>
+        <div class="method-row" id="pkMethods"></div>
+
+        <div class="field">
+          <label>Withdrawal Amount (USD)</label>
+          <input type="number" id="pkAmount" placeholder="10" min="1" step="1" value="10">
+        </div>
+        <div class="amount-calc" id="pkCalc">You will receive: 2,800 PKR</div>
+
+        <div class="field">
+          <label>Account Holder Name</label>
+          <input type="text" id="pkName" placeholder="Account holder name">
+        </div>
+        <div class="field">
+          <label>Account Number</label>
+          <input type="text" id="pkNumber" placeholder="03XX-XXXXXXX">
+        </div>
+
+        <button class="btn-submit" id="pkSubmit">Submit Withdrawal Request</button>
+        <div class="note">
+          ⚠️ Your balance will be reserved on submission. Admin will verify and process within 24 hours. If rejected, funds return to your wallet.
+        </div>
+      </div>
+    </div>
+
+    <!-- CRYPTO PANEL -->
+    <div id="cryptoPanel" class="hidden">
+      <div class="panel">
+        <h3>Select Crypto Network</h3>
+        <div class="method-row">
+          <button class="method-btn active" data-network="USDT TRC20">USDT TRC20</button>
+          <button class="method-btn" data-network="USDT BEP20">USDT BEP20</button>
+          <button class="method-btn" data-network="USDT ERC20">USDT ERC20</button>
+        </div>
+
+        <div class="field">
+          <label>Withdrawal Amount (USD)</label>
+          <input type="number" id="crAmount" placeholder="10" min="1" step="1" value="10">
+        </div>
+        <div class="amount-calc" id="crCalc">You will receive: 10.00 USDT</div>
+
+        <div class="field">
+          <label>Your Wallet Address</label>
+          <input type="text" id="crAddress" placeholder="T... or 0x...">
+        </div>
+
+        <button class="btn-submit" id="crSubmit">Submit Withdrawal Request</button>
+        <div class="note">
+          ⚠️ Double check your address and network. Wrong address = lost funds. Admin verifies before sending.
+        </div>
+      </div>
+    </div>
+
+    <div class="success-box hidden" id="successBox">
+      <h3>✅ Request Submitted</h3>
+      <p>Your withdrawal is pending admin approval. Amount has been reserved from your balance.</p>
+    </div>
+
+  </main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, updateDoc, addDoc, collection,
+  serverTimestamp, onSnapshot, runTransaction
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC_AOywyrRe4qQi-damJHU3n-ZP3DZPMgk",
+  authDomain: "game-1138b.firebaseapp.com",
+  projectId: "game-1138b",
+  storageBucket: "game-1138b.firebasestorage.app",
+  messagingSenderId: "231323028033",
+  appId: "1:231323028033:web:4497e8d659a2d133f694c0",
+  measurementId: "G-6TW28HG28J"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let accountType = "real";
+let currentBal = 0;
+let selectedMethod = null;
+let cryptoNetwork = "USDT TRC20";
+
+let settings = {
+  exchangeRate: 280,
+  minWithdrawal: 1,
+  withdrawalFee: 0,
+  withdrawMethods: []
+};
+
+// ---------- AUTH ----------
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace("login.html"); return; }
+  currentUser = user;
+
+  const uSnap = await getDoc(doc(db, "users", user.uid));
+  accountType = uSnap.exists() ? (uSnap.data().accountType || "real") : "real";
+  if (accountType === "demo") {
+    alert("Withdrawal is only available in Real Account.");
+    window.location.replace("dashboard.html");
+    return;
+  }
+
+  onSnapshot(doc(db, "wallets", user.uid), (snap) => {
+    if (!snap.exists()) return;
+    currentBal = Number(snap.data().real?.usd || 0);
+    document.getElementById("headerBal").textContent = "$" + currentBal.toFixed(2);
+    document.getElementById("availBal").textContent = "$" + currentBal.toFixed(2);
+  });
+
+  onSnapshot(doc(db, "settings", "payment"), (sSnap) => {
+    if (sSnap.exists()) {
+      const s = sSnap.data();
+      settings.exchangeRate = Number(s.exchangeRate || 280);
+      settings.minWithdrawal = Number(s.minWithdrawal || 1);
+      settings.withdrawalFee = Number(s.withdrawalFee || 0);
+      settings.withdrawMethods = Array.isArray(s.withdrawMethods) ? s.withdrawMethods : [];
+    }
+    document.getElementById("limitsSub").textContent = `Min withdrawal: $${settings.minWithdrawal}`;
+    buildPkMethods();
+    updatePkCalc();
+    updateCrCalc();
+  });
+});
+
+// ---------- HEADER LOGO ----------
+onSnapshot(doc(db, "settings", "logos"), (snap) => {
+  if (!snap.exists()) return;
+  const l = snap.data();
+  if (l.header && l.header.trim() !== "") {
+    document.getElementById("headerBrand").innerHTML = `<img src="${l.header}" alt="Logo" onerror="this.parentNode.innerHTML='<span class=&quot;btc&quot;>BTC</span> <span class=&quot;trade&quot;>Trade</span>'">`;
+  }
+});
+
+// ---------- CATEGORY ----------
+document.querySelectorAll(".cat-card").forEach(c => {
+  c.onclick = () => {
+    document.querySelectorAll(".cat-card").forEach(x => x.classList.remove("active"));
+    c.classList.add("active");
+    document.getElementById("pkPanel").classList.toggle("hidden", c.dataset.cat !== "pk");
+    document.getElementById("cryptoPanel").classList.toggle("hidden", c.dataset.cat !== "crypto");
+  };
+});
+
+// ---------- PK METHODS ----------
+function buildPkMethods() {
+  const wrap = document.getElementById("pkMethods");
+  wrap.innerHTML = "";
+  const list = (settings.withdrawMethods || []).filter(m => m.enabled !== false);
+
+  if (list.length === 0) {
+    wrap.innerHTML = '<div class="empty" style="width:100%;">No withdrawal methods configured by admin.</div>';
+    selectedMethod = null;
+    return;
+  }
+
+  list.forEach((m, i) => {
+    const b = document.createElement("button");
+    b.className = "method-btn" + (i === 0 ? " active" : "");
+    const logo = m.logo || "";
+    b.innerHTML = `
+      ${logo ? `<img src="${logo}" onerror="this.style.display='none'">` : ""}
+      <span>${escapeHtml(m.name || ("Method " + (i + 1)))}</span>
+    `;
+    b.onclick = () => {
+      document.querySelectorAll("#pkMethods .method-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      selectedMethod = m;
+    };
+    wrap.appendChild(b);
+  });
+
+  selectedMethod = list[0];
+}
+
+// ---------- CRYPTO ----------
+document.querySelectorAll("#cryptoPanel .method-btn").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("#cryptoPanel .method-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    cryptoNetwork = b.dataset.network;
+    updateCrCalc();
+  };
+});
+
+// ---------- CALC ----------
+function updatePkCalc() {
+  const usd = Number(document.getElementById("pkAmount").value) || 0;
+  const fee = usd * (settings.withdrawalFee / 100);
+  const net = Math.max(0, usd - fee);
+  const pkr = net * Number(settings.exchangeRate || 280);
+  document.getElementById("pkCalc").textContent =
+    `You will receive: ${pkr.toLocaleString(undefined, {maximumFractionDigits: 0})} PKR` +
+    (fee > 0 ? ` (fee $${fee.toFixed(2)})` : "");
+}
+document.getElementById("pkAmount").addEventListener("input", updatePkCalc);
+
+function updateCrCalc() {
+  const usd = Number(document.getElementById("crAmount").value) || 0;
+  const fee = usd * (settings.withdrawalFee / 100);
+  const net = Math.max(0, usd - fee);
+  document.getElementById("crCalc").textContent =
+    `You will receive: ${net.toFixed(2)} USDT` +
+    (fee > 0 ? ` (fee $${fee.toFixed(2)})` : "");
+}
+document.getElementById("crAmount").addEventListener("input", updateCrCalc);
+
+// ---------- RESERVE BALANCE ----------
+async function reserveBalance(amount) {
+  const walletRef = doc(db, "wallets", currentUser.uid);
+  return await runTransaction(db, async (tx) => {
+    const snap = await tx.get(walletRef);
+    if (!snap.exists()) return false;
+    const bal = Number(snap.data().real?.usd || 0);
+    if (bal < amount) return false;
+    tx.update(walletRef, { "real.usd": bal - amount });
+    return true;
+  });
+}
+
+// ---------- SUBMIT PK ----------
+document.getElementById("pkSubmit").onclick = async () => {
+  if (!selectedMethod) return alert("No method available");
+  const amount = Number(document.getElementById("pkAmount").value);
+  const holderName = document.getElementById("pkName").value.trim();
+  const accNumber = document.getElementById("pkNumber").value.trim();
+
+  const methodMin = Number(selectedMethod.min || settings.minWithdrawal);
+  const methodMax = Number(selectedMethod.max || 100000);
+  if (!amount || amount < methodMin) return alert(`Minimum withdrawal is $${methodMin}`);
+  if (amount > methodMax) return alert(`Maximum withdrawal is $${methodMax}`);
+  if (amount > currentBal) return alert("Insufficient balance");
+  if (!holderName) return alert("Enter account holder name");
+  if (!accNumber) return alert("Enter account number");
+
+  const btn = document.getElementById("pkSubmit");
+  btn.disabled = true; btn.textContent = "Submitting...";
+
+  try {
+    const reserved = await reserveBalance(amount);
+    if (!reserved) throw new Error("Insufficient balance");
+
+    const fee = amount * (settings.withdrawalFee / 100);
+    const net = amount - fee;
+    const pkr = net * Number(settings.exchangeRate || 280);
+
+    await addDoc(collection(db, "withdrawals"), {
+      uid: currentUser.uid, email: currentUser.email,
+      amount, fee, netAmount: net,
+      exchangeRate: settings.exchangeRate || 280, pkrAmount: pkr,
+      method: selectedMethod.name || "PK Method",
+      category: "pk",
+      accountHolder: holderName, accountNumber: accNumber,
+      status: "pending", createdAt: serverTimestamp()
+    });
+    showSuccess();
+  } catch (e) {
+    alert("Error: " + e.message);
+    btn.disabled = false; btn.textContent = "Submit Withdrawal Request";
+  }
+};
+
+// ---------- SUBMIT CRYPTO ----------
+document.getElementById("crSubmit").onclick = async () => {
+  const amount = Number(document.getElementById("crAmount").value);
+  const addr = document.getElementById("crAddress").value.trim();
+  if (!amount || amount < settings.minWithdrawal) return alert(`Minimum withdrawal is $${settings.minWithdrawal}`);
+  if (amount > currentBal) return alert("Insufficient balance");
+  if (!addr) return alert("Enter your wallet address");
+
+  const btn = document.getElementById("crSubmit");
+  btn.disabled = true; btn.textContent = "Submitting...";
+
+  try {
+    const reserved = await reserveBalance(amount);
+    if (!reserved) throw new Error("Insufficient balance");
+
+    const fee = amount * (settings.withdrawalFee / 100);
+    const net = amount - fee;
+
+    await addDoc(collection(db, "withdrawals"), {
+      uid: currentUser.uid, email: currentUser.email,
+      amount, fee, netAmount: net,
+      method: cryptoNetwork, category: "crypto",
+      walletAddress: addr,
+      status: "pending", createdAt: serverTimestamp()
+    });
+    showSuccess();
+  } catch (e) {
+    alert("Error: " + e.message);
+    btn.disabled = false; btn.textContent = "Submit Withdrawal Request";
+  }
+};
+
+function showSuccess() {
+  document.getElementById("pkPanel").classList.add("hidden");
+  document.getElementById("cryptoPanel").classList.add("hidden");
+  document.getElementById("successBox").classList.remove("hidden");
+  setTimeout(() => window.location.replace("wallet.html"), 3000);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+</script>
+</body>
+</html>

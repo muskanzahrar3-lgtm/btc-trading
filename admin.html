@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="./">
+<title>BTC Trade — Admin Panel</title>
+<style>
+  :root {
+    --navy: #0a1428; --navy-2: #0f1e38; --navy-3: #152a4a;
+    --cyan: #00d4ff; --cyan-2: #00a8cc; --gold: #ffc107;
+    --white: #fff; --gray: #8a9bb8; --red: #ff4757; --green: #2ed573;
+    --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--navy); color: var(--white); min-height: 100vh;
+  }
+  .admin-header {
+    background: var(--navy-2); border-bottom: 1px solid var(--border);
+    padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .admin-header h1 { font-size: 18px; font-weight: 800; }
+  .admin-header h1 .gold { color: var(--gold); }
+  .admin-header h1 .cyan { color: var(--cyan); }
+  .admin-header .badge { background: var(--red); padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+  .admin-header .logout { background: var(--navy-3); border: 1px solid var(--border); color: var(--white); padding: 6px 14px; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: 700; }
+
+  .layout { display: flex; min-height: calc(100vh - 52px); }
+  .admin-sidebar {
+    width: 230px; background: var(--navy-2);
+    border-right: 1px solid var(--border); padding: 16px 0;
+    flex-shrink: 0; overflow-y: auto;
+    max-height: calc(100vh - 52px);
+    position: sticky; top: 52px;
+  }
+  .admin-sidebar a {
+    display: block; padding: 11px 20px; color: var(--gray);
+    text-decoration: none; font-size: 13px; font-weight: 600;
+    border-left: 3px solid transparent; cursor: pointer;
+  }
+  .admin-sidebar a:hover, .admin-sidebar a.active {
+    background: var(--navy-3); color: var(--cyan); border-left-color: var(--cyan);
+  }
+  .admin-main { flex: 1; padding: 20px; min-width: 0; }
+
+  @media (max-width: 900px) {
+    .layout { flex-direction: column; }
+    .admin-sidebar {
+      width: 100%; display: flex; overflow-x: auto; padding: 0;
+      max-height: none; position: static;
+    }
+    .admin-sidebar a { border-left: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+    .admin-sidebar a.active { border-bottom-color: var(--cyan); border-left-color: transparent; }
+    .admin-main { padding: 14px; }
+  }
+
+  .page-title { font-size: 20px; font-weight: 800; margin-bottom: 16px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--navy-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .stat-card .lbl { font-size: 11px; color: var(--gray); letter-spacing: 1px; text-transform: uppercase; }
+  .stat-card .val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .stat-card.pending .val { color: var(--gold); }
+  .stat-card.approved .val { color: var(--green); }
+  .stat-card.rejected .val { color: var(--red); }
+  .stat-card.users .val { color: var(--cyan); }
+
+  .section { background: var(--navy-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .section h3 { font-size: 13px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--gray); }
+
+  .search-bar { width: 100%; padding: 10px 14px; background: var(--navy); border: 1px solid var(--border); border-radius: 10px; color: var(--white); font-size: 13px; outline: none; margin-bottom: 12px; }
+
+  .row { background: var(--navy); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .row .info { flex: 1; min-width: 180px; }
+  .row .info .name { font-size: 13px; font-weight: 700; }
+  .row .info .sub { font-size: 11px; color: var(--gray); margin-top: 2px; word-break: break-all; }
+  .row .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .btn-small { padding: 6px 10px; border-radius: 6px; border: none; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-cyan { background: var(--cyan); color: var(--navy); }
+  .btn-gold { background: var(--gold); color: var(--navy); }
+  .btn-dark { background: var(--navy-3); color: var(--white); border: 1px solid var(--border); }
+
+  .status-chip { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; }
+  .status-chip.pending { background: rgba(255,193,7,0.15); color: var(--gold); }
+  .status-chip.approved, .status-chip.win, .status-chip.enabled { background: rgba(46,213,115,0.15); color: var(--green); }
+  .status-chip.rejected, .status-chip.loss, .status-chip.disabled { background: rgba(255,71,87,0.15); color: var(--red); }
+  .status-chip.active { background: rgba(0,212,255,0.15); color: var(--cyan); }
+  .status-chip.blocked { background: rgba(255,71,87,0.15); color: var(--red); }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; color: var(--gray); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 9px 12px; background: var(--navy);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--white); font-size: 13px; outline: none; font-family: inherit;
+  }
+  .field textarea { min-height: 60px; resize: vertical; }
+  .field input:focus { border-color: var(--cyan); }
+  .field small { display: block; margin-top: 4px; font-size: 10px; color: var(--gray); }
+
+  .chat-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+  .chat-item { background: var(--navy); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+  .chat-item:hover { border-color: var(--cyan); }
+  .chat-item.active { border-color: var(--cyan); background: rgba(0,212,255,0.06); }
+  .chat-item .chat-email { font-size: 12px; font-weight: 700; }
+  .chat-item .chat-last { font-size: 11px; color: var(--gray); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .chat-view { background: var(--navy); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; min-height: 200px; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .msg { max-width: 78%; padding: 8px 12px; border-radius: 10px; font-size: 13px; }
+  .msg.user { align-self: flex-start; background: var(--navy-3); }
+  .msg.admin { align-self: flex-end; background: var(--cyan); color: var(--navy); }
+  .msg .time { font-size: 10px; opacity: 0.7; display: block; margin-top: 3px; }
+  .chat-reply { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-reply input { flex: 1; padding: 10px 12px; background: var(--navy); border: 1px solid var(--border); border-radius: 8px; color: var(--white); font-size: 13px; outline: none; }
+
+  .hidden { display: none !important; }
+  .empty { text-align: center; padding: 20px; color: var(--gray); font-size: 12px; }
+
+  .money-edit { display: inline-flex; gap: 4px; align-items: center; }
+  .money-edit input { width: 70px; padding: 4px 6px; background: var(--navy-2); border: 1px solid var(--border); border-radius: 6px; color: var(--white); font-size: 11px; outline: none; }
+
+  .method-card {
+    background: var(--navy); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; margin-bottom: 10px;
+  }
+  .method-card .head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .method-card .head .title { font-size: 14px; font-weight: 800; }
+  .method-card .head .actions { display: flex; gap: 6px; }
+
+  .preview-img {
+    width: 60px; height: 60px; border-radius: 8px;
+    background: var(--navy-2); border: 1px solid var(--border);
+    object-fit: contain; padding: 4px; margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+
+  <header class="admin-header">
+    <h1><span class="gold">BTC</span> <span class="cyan">Trade</span> <span class="badge">ADMIN</span></h1>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="adminEmail" style="font-size:12px;color:var(--gray);"></span>
+      <button class="logout" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="admin-sidebar">
+      <a class="active" data-tab="dashboard">📊 Dashboard</a>
+      <a data-tab="users">👥 Users</a>
+      <a data-tab="deposits">⬇️ Deposits</a>
+      <a data-tab="withdrawals">⬆️ Withdrawals</a>
+      <a data-tab="markets">📈 Markets</a>
+      <a data-tab="depositMethods">💳 Deposit Methods</a>
+      <a data-tab="withdrawMethods">🏦 Withdrawal Methods</a>
+      <a data-tab="qrPayments">📱 QR Payments</a>
+      <a data-tab="settings">⚙️ Website Settings</a>
+      <a data-tab="logos">🖼️ Logo Manager</a>
+      <a data-tab="tradeSettings">📉 Trade Settings</a>
+      <a data-tab="chats">💬 Support Chats</a>
+      <a data-tab="contacts">📩 Contact Requests</a>
+      <a data-tab="logs">📜 Admin Logs</a>
+    </aside>
+
+    <main class="admin-main">
+
+      <!-- DASHBOARD -->
+      <div id="tab-dashboard">
+        <div class="page-title">Dashboard</div>
+        <div class="stat-grid" id="statGrid"></div>
+      </div>
+
+      <!-- USERS -->
+      <div id="tab-users" class="hidden">
+        <div class="page-title">Users</div>
+        <div class="section">
+          <input type="text" class="search-bar" id="userSearch" placeholder="Search by name, email, or ID...">
+          <div id="usersList"></div>
+        </div>
+      </div>
+
+      <!-- DEPOSITS -->
+      <div id="tab-deposits" class="hidden">
+        <div class="page-title">Deposits</div>
+        <div class="section"><h3>Pending</h3><div id="pendingDeposits"></div></div>
+        <div class="section"><h3>History</h3><div id="historyDeposits"></div></div>
+      </div>
+
+      <!-- WITHDRAWALS -->
+      <div id="tab-withdrawals" class="hidden">
+        <div class="page-title">Withdrawals</div>
+        <div class="section"><h3>Pending</h3><div id="pendingWithdrawals"></div></div>
+        <div class="section"><h3>History</h3><div id="historyWithdrawals"></div></div>
+      </div>
+
+      <!-- MARKETS -->
+      <div id="tab-markets" class="hidden">
+        <div class="page-title">Markets</div>
+        <div class="section"><h3>Coin Prices (fallback for non-Binance assets)</h3><div id="marketsList"></div></div>
+      </div>
+
+      <!-- DEPOSIT METHODS -->
+      <div id="tab-depositMethods" class="hidden">
+        <div class="page-title">Deposit Methods</div>
+        <div class="section">
+          <h3>Pakistani Methods</h3>
+          <div id="depositMethodsList"></div>
+          <button class="btn-small btn-cyan" id="addDepMethod" style="margin-top:8px;padding:10px 16px;font-size:12px;">+ Add Deposit Method</button>
+        </div>
+        <div class="section">
+          <h3>Crypto Deposit Addresses</h3>
+          <div class="form-grid">
+            <div class="field"><label>USDT TRC20 Address</label><input type="text" id="depTrc20"></div>
+            <div class="field"><label>USDT TRC20 QR URL</label><input type="text" id="depTrc20Qr"></div>
+            <div class="field"><label>USDT BEP20 Address</label><input type="text" id="depBep20"></div>
+            <div class="field"><label>USDT BEP20 QR URL</label><input type="text" id="depBep20Qr"></div>
+            <div class="field"><label>USDT ERC20 Address</label><input type="text" id="depErc20"></div>
+            <div class="field"><label>USDT ERC20 QR URL</label><input type="text" id="depErc20Qr"></div>
+          </div>
+        </div>
+        <button class="btn-small btn-green" id="saveDepMethods" style="padding:12px 20px;font-size:13px;">💾 Save Deposit Methods</button>
+      </div>
+
+      <!-- WITHDRAWAL METHODS -->
+      <div id="tab-withdrawMethods" class="hidden">
+        <div class="page-title">Withdrawal Methods</div>
+        <div class="section">
+          <h3>Pakistani Methods</h3>
+          <div id="withdrawMethodsList"></div>
+          <button class="btn-small btn-cyan" id="addWithdrawMethod" style="margin-top:8px;padding:10px 16px;font-size:12px;">+ Add Withdrawal Method</button>
+        </div>
+        <div class="section">
+          <h3>Crypto Withdrawal</h3>
+          <p style="font-size:12px;color:var(--gray);margin-bottom:10px;">Supported networks: TRC20 / BEP20 / ERC20 (fixed)</p>
+        </div>
+        <button class="btn-small btn-green" id="saveWithdrawMethods" style="padding:12px 20px;font-size:13px;">💾 Save Withdrawal Methods</button>
+      </div>
+
+      <!-- QR PAYMENTS -->
+      <div id="tab-qrPayments" class="hidden">
+        <div class="page-title">QR Payments</div>
+        <div class="section">
+          <h3>Add QR Payment Method</h3>
+          <div class="form-grid">
+            <div class="field"><label>Method Name (e.g. SadaPay QR)</label><input type="text" id="qrName" placeholder="SadaPay QR"></div>
+            <div class="field"><label>Logo URL (optional)</label><input type="text" id="qrLogo" placeholder="https://..."></div>
+            <div class="field"><label>QR Image URL</label><input type="text" id="qrImage" placeholder="https://.../qr.png"></div>
+            <div class="field"><label>Account Number / ID</label><input type="text" id="qrNumber" placeholder="03XX-XXXXXXX"></div>
+            <div class="field"><label>Account Holder Name</label><input type="text" id="qrHolder" placeholder="Ali Khan"></div>
+            <div class="field"><label>Instructions</label><input type="text" id="qrInstructions" placeholder="Scan QR and send exact amount"></div>
+          </div>
+          <button class="btn-small btn-green" id="addQrBtn" style="margin-top:8px;padding:10px 16px;font-size:12px;">+ Add QR Payment</button>
+        </div>
+        <div class="section">
+          <h3>QR Payments List</h3>
+          <div id="qrList"></div>
+        </div>
+      </div>
+
+      <!-- WEBSITE SETTINGS -->
+      <div id="tab-settings" class="hidden">
+        <div class="page-title">Website Settings</div>
+        <div class="section">
+          <h3>General</h3>
+          <div class="form-grid">
+            <div class="field"><label>Website Name</label><input type="text" id="wsName" value="BTC Trade"></div>
+            <div class="field"><label>Support Gmail</label><input type="text" id="wsSupportEmail" placeholder="support@example.com"></div>
+            <div class="field"><label>Support WhatsApp (with country code)</label><input type="text" id="wsSupportWhatsApp" placeholder="+923XXXXXXXXX"></div>
+            <div class="field">
+              <label>Maintenance Mode</label>
+              <select id="wsMaintenance"><option value="off">Off</option><option value="on">On</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Announcement Banner</h3>
+          <div class="field"><label>Announcement Text (leave empty to hide)</label><textarea id="wsAnnouncement" placeholder="Welcome to BTC Trade!"></textarea></div>
+        </div>
+        <div class="section">
+          <h3>Referral Settings</h3>
+          <div class="form-grid">
+            <div class="field"><label>Signup Bonus (USD)</label><input type="number" id="wsSignupBonus" value="0" step="0.01"></div>
+            <div class="field"><label>Referral Commission (%)</label><input type="number" id="wsReferralPct" value="0" step="0.1"></div>
+          </div>
+        </div>
+        <button class="btn-small btn-green" id="saveSettings" style="padding:12px 20px;font-size:13px;">💾 Save Settings</button>
+      </div>
+
+      <!-- LOGO MANAGER -->
+      <div id="tab-logos" class="hidden">
+        <div class="page-title">Logo Manager</div>
+        <div class="section">
+          <h3>Website Logos</h3>
+          <div class="form-grid">
+            <div class="field"><label>Main Logo</label><input type="text" id="logoMain" placeholder="https://.../logo.png"></div>
+            <div class="field"><label>Login/Register Logo</label><input type="text" id="logoAuth"></div>
+            <div class="field"><label>Dashboard Logo</label><input type="text" id="logoDashboard"></div>
+            <div class="field"><label>Header Logo</label><input type="text" id="logoHeader"></div>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Coin Logos</h3>
+          <div class="form-grid">
+            <div class="field"><label>BTC</label><input type="text" id="logoBTC"></div>
+            <div class="field"><label>ETH</label><input type="text" id="logoETH"></div>
+            <div class="field"><label>LTC</label><input type="text" id="logoLTC"></div>
+            <div class="field"><label>SOL</label><input type="text" id="logoSOL"></div>
+            <div class="field"><label>XRP</label><input type="text" id="logoXRP"></div>
+            <div class="field"><label>BNB</label><input type="text" id="logoBNB"></div>
+            <div class="field"><label>DOGE</label><input type="text" id="logoDOGE"></div>
+            <div class="field"><label>TRX</label><input type="text" id="logoTRX"></div>
+            <div class="field"><label>ADA</label><input type="text" id="logoADA"></div>
+            <div class="field"><label>XAU</label><input type="text" id="logoXAU"></div>
+            <div class="field"><label>XAG</label><input type="text" id="logoXAG"></div>
+            <div class="field"><label>EURUSD</label><input type="text" id="logoEURUSD"></div>
+            <div class="field"><label>GBPUSD</label><input type="text" id="logoGBPUSD"></div>
+            <div class="field"><label>USDJPY</label><input type="text" id="logoUSDJPY"></div>
+            <div class="field"><label>AUDUSD</label><input type="text" id="logoAUDUSD"></div>
+            <div class="field"><label>USDCAD</label><input type="text" id="logoUSDCAD"></div>
+          </div>
+        </div>
+        <button class="btn-small btn-green" id="saveLogos" style="padding:12px 20px;font-size:13px;">💾 Save Logos</button>
+      </div>
+
+      <!-- TRADE SETTINGS (UPDATED) -->
+      <div id="tab-tradeSettings" class="hidden">
+        <div class="page-title">Trade Settings</div>
+
+        <div class="section">
+          <h3>Trade Limits</h3>
+          <div class="form-grid">
+            <div class="field"><label>Min Trade (USD)</label><input type="number" id="tsMinTrade" value="1" step="0.1"></div>
+            <div class="field"><label>Max Trade (USD)</label><input type="number" id="tsMaxTrade" value="1000" step="1"></div>
+            <div class="field"><label>Profit % on Win (e.g. 100 = 2x payout)</label><input type="number" id="tsProfitPct" value="100" step="1"></div>
+            <div class="field"><label>Platform Tax % (of 2x payout)</label><input type="number" id="tsTaxRate" value="4" step="0.5" min="0" max="50"></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Durations (seconds — comma separated)</h3>
+          <div class="field">
+            <input type="text" id="tsDurations" value="30,60,120" placeholder="30,60,120">
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Settlement Rules</h3>
+             <div class="form-grid">
+            <div class="field">
+              <label>Min Price Movement Threshold (%)</label>
+              <input type="number" id="tsMinMoveThreshold" value="0.015" step="0.001" min="0.001" max="5">
+              <small>Trade only wins if price moves at least this % in user's favour. Otherwise: LOSS (no refund).</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Price Movement (for non-Binance assets)</h3>
+          <div class="form-grid">
+            <div class="field"><label>Speed (0.0001 - 0.01, higher = faster)</label><input type="number" id="tsSpeed" value="0.0008" step="0.0001" min="0.0001" max="0.01"></div>
+            <div class="field">
+              <label>Movement Enabled</label>
+              <select id="tsEnabled"><option value="on">On</option><option value="off">Off</option></select>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-small btn-green" id="saveTradeSettings" style="padding:12px 20px;font-size:13px;">💾 Save Trade Settings</button>
+      </div>
+
+      <!-- SUPPORT CHATS -->
+      <div id="tab-chats" class="hidden">
+        <div class="page-title">Support Chats</div>
+        <div class="section">
+          <div class="chat-list" id="chatList"></div>
+          <div class="chat-view hidden" id="chatView"></div>
+          <div class="chat-reply hidden" id="chatReply">
+            <input type="text" id="replyInput" placeholder="Type reply...">
+            <button class="btn-small btn-cyan" id="replyBtn" style="padding:10px 16px;font-size:13px;">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTACT REQUESTS -->
+      <div id="tab-contacts" class="hidden">
+        <div class="page-title">Contact Requests</div>
+        <div class="section"><div id="contactsList"></div></div>
+      </div>
+
+      <!-- ADMIN LOGS -->
+      <div id="tab-logs" class="hidden">
+        <div class="page-title">Admin Logs</div>
+        <div class="section"><div id="logsList"></div></div>
+      </div>
+
+    </main>
+  </div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc,
+  collection, query, where, orderBy, getDocs, onSnapshot,
+  serverTimestamp, runTransaction
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC_AOywyrRe4qQi-damJHU3n-ZP3DZPMgk",
+  authDomain: "game-1138b.firebaseapp.com",
+  projectId: "game-1138b",
+  storageBucket: "game-1138b.firebasestorage.app",
+  messagingSenderId: "231323028033",
+  appId: "1:231323028033:web:4497e8d659a2d133f694c0",
+  measurementId: "G-6TW28HG28J"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const ADMIN_EMAIL = "muskanzahrar3@gmail.com";
+let currentAdmin = null;
+let currentChatUid = null;
+let currentChatUnsub = null;
+
+// ---------- AUTH + ADMIN GUARD ----------
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace("login.html"); return; }
+  let isAdmin = false;
+  try {
+    const aSnap = await getDoc(doc(db, "admins", user.uid));
+    if (aSnap.exists()) isAdmin = true;
+  } catch (e) {}
+  if (!isAdmin && user.email === ADMIN_EMAIL) isAdmin = true;
+  if (!isAdmin) { alert("Admin access only"); window.location.replace("dashboard.html"); return; }
+  currentAdmin = user;
+  document.getElementById("adminEmail").textContent = user.email;
+
+  loadDashboard(); loadUsers(); loadDeposits(); loadWithdrawals();
+  loadMarkets(); loadDepositMethods(); loadWithdrawMethods();
+  loadQrPayments(); loadSettings(); loadLogos(); loadTradeSettings();
+  loadChats(); loadContacts(); loadLogs();
+});
+
+document.getElementById("logoutBtn").onclick = async () => {
+  await signOut(auth);
+  window.location.replace("login.html");
+};
+
+// ---------- TABS ----------
+document.querySelectorAll(".admin-sidebar a").forEach(a => {
+  a.onclick = () => {
+    document.querySelectorAll(".admin-sidebar a").forEach(x => x.classList.remove("active"));
+    a.classList.add("active");
+    const tab = a.dataset.tab;
+    document.querySelectorAll(".admin-main > div").forEach(d => d.classList.add("hidden"));
+    document.getElementById("tab-" + tab).classList.remove("hidden");
+  };
+});
+
+// ---------- DASHBOARD ----------
+async function loadDashboard() {
+  try {
+    const [users, deposits, withdrawals, trades] = await Promise.all([
+      getDocs(collection(db, "users")),
+      getDocs(collection(db, "deposits")),
+      getDocs(collection(db, "withdrawals")),
+      getDocs(collection(db, "trades"))
+    ]);
+    let pendingDep = 0, pendingWit = 0;
+    deposits.forEach(d => { if (d.data().status === "pending") pendingDep++; });
+    withdrawals.forEach(d => { if (d.data().status === "pending") pendingWit++; });
+    document.getElementById("statGrid").innerHTML = `
+      <div class="stat-card users"><div class="lbl">Total Users</div><div class="val">${users.size}</div></div>
+      <div class="stat-card"><div class="lbl">Total Deposits</div><div class="val">${deposits.size}</div></div>
+      <div class="stat-card pending"><div class="lbl">Pending Deposits</div><div class="val">${pendingDep}</div></div>
+      <div class="stat-card"><div class="lbl">Total Withdrawals</div><div class="val">${withdrawals.size}</div></div>
+      <div class="stat-card pending"><div class="lbl">Pending Withdrawals</div><div class="val">${pendingWit}</div></div>
+      <div class="stat-card"><div class="lbl">Total Trades</div><div class="val">${trades.size}</div></div>
+    `;
+  } catch (e) {}
+}
+
+// ---------- USERS ----------
+let allUsers = [];
+async function loadUsers() {
+  const snap = await getDocs(collection(db, "users"));
+  allUsers = [];
+  snap.forEach(d => allUsers.push({ uid: d.id, ...d.data() }));
+  renderUsers();
+}
+document.getElementById("userSearch").addEventListener("input", renderUsers);
+
+function renderUsers() {
+  const q = (document.getElementById("userSearch").value || "").toLowerCase();
+  const list = document.getElementById("usersList");
+  const filtered = allUsers.filter(u =>
+    (u.email || "").toLowerCase().includes(q) ||
+    (u.fullName || "").toLowerCase().includes(q) ||
+    (u.userId || "").toLowerCase().includes(q)
+  );
+  if (filtered.length === 0) { list.innerHTML = '<div class="empty">No users found</div>'; return; }
+  list.innerHTML = "";
+  filtered.forEach(u => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <div class="info">
+        <div class="name">${escapeHtml(u.fullName || "User")} <span class="status-chip ${u.status === "blocked" ? "blocked" : "active"}">${(u.status || "active").toUpperCase()}</span></div>
+        <div class="sub">${escapeHtml(u.email || "")} • ID: ${u.userId || "—"}</div>
+      </div>
+      <div class="actions">
+        <span class="money-edit">
+          <input type="number" id="bal_${u.uid}" placeholder="$" step="0.5" style="width:70px;">
+          <button class="btn-small btn-green" data-add="${u.uid}">+ Add</button>
+          <button class="btn-small btn-red" data-deduct="${u.uid}">- Deduct</button>
+        </span>
+        <button class="btn-small btn-gold" data-block="${u.uid}" data-status="${u.status || "active"}">${u.status === "blocked" ? "Unblock" : "Block"}</button>
+      </div>
+    `;
+    list.appendChild(row);
+  });
+  filtered.forEach(async u => {
+    try {
+      const wSnap = await getDoc(doc(db, "wallets", u.uid));
+      if (wSnap.exists()) {
+        const real = Number(wSnap.data().real?.usd || 0);
+        const demo = Number(wSnap.data().demo?.usd || 0);
+        const sub = list.querySelector(`[data-add="${u.uid}"]`)?.closest(".row")?.querySelector(".sub");
+        if (sub) sub.textContent = `${u.email || ""} • ID: ${u.userId || "—"} • Real: $${real.toFixed(2)} • Demo: $${demo.toFixed(2)}`;
+      }
+    } catch (e) {}
+  });
+  list.querySelectorAll("[data-block]").forEach(btn => {
+    btn.onclick = async () => {
+      const st = btn.dataset.status === "blocked" ? "active" : "blocked";
+      await updateDoc(doc(db, "users", btn.dataset.block), { status: st });
+      loadUsers();
+    };
+  });
+  list.querySelectorAll("[data-add]").forEach(btn => {
+    btn.onclick = async () => {
+      const uid = btn.dataset.add;
+      const amt = Number(document.getElementById("bal_" + uid).value);
+      if (!amt || amt <= 0) return alert("Enter amount");
+      const reason = prompt("Reason (admin credit):");
+      if (!reason) return;
+      const wRef = doc(db, "wallets", uid);
+      await runTransaction(db, async (tx) => {
+        const s = await tx.get(wRef);
+        const cur = Number(s.data()?.real?.usd || 0);
+        tx.update(wRef, { "real.usd": cur + amt });
+      });
+      await logAdmin("credit", uid, amt, reason);
+      loadUsers();
+    };
+  });
+  list.querySelectorAll("[data-deduct]").forEach(btn => {
+    btn.onclick = async () => {
+      const uid = btn.dataset.deduct;
+      const amt = Number(document.getElementById("bal_" + uid).value);
+      if (!amt || amt <= 0) return alert("Enter amount");
+      const reason = prompt("Reason (admin debit):");
+      if (!reason) return;
+      const wRef = doc(db, "wallets", uid);
+      const ok = await runTransaction(db, async (tx) => {
+        const s = await tx.get(wRef);
+        const cur = Number(s.data()?.real?.usd || 0);
+        if (cur < amt) return false;
+        tx.update(wRef, { "real.usd": cur - amt });
+        return true;
+      });
+      if (!ok) return alert("Insufficient balance");
+      await logAdmin("debit", uid, amt, reason);
+      loadUsers();
+    };
+  });
+}
+
+// ---------- DEPOSITS ----------
+async function loadDeposits() {
+  const snap = await getDocs(collection(db, "deposits"));
+  const all = [];
+  snap.forEach(d => all.push({ id: d.id, ...d.data() }));
+  all.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  const pending = all.filter(d => d.status === "pending");
+  const history = all.filter(d => d.status !== "pending");
+  const pEl = document.getElementById("pendingDeposits");
+  pEl.innerHTML = pending.length === 0 ? '<div class="empty">No pending deposits</div>' : "";
+  pending.forEach(d => pEl.appendChild(depositRow(d)));
+  const hEl = document.getElementById("historyDeposits");
+  hEl.innerHTML = history.length === 0 ? '<div class="empty">No history</div>' : "";
+  history.forEach(d => hEl.appendChild(depositRow(d, true)));
+}
+function depositRow(d, isHistory = false) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const date = d.createdAt?.toDate ? d.createdAt.toDate().toLocaleString() : "—";
+  row.innerHTML = `
+    <div class="info">
+      <div class="name">$${Number(d.amount || 0).toFixed(2)} via ${escapeHtml(d.method || "")} <span class="status-chip ${d.status}">${(d.status || "").toUpperCase()}</span></div>
+      <div class="sub">${escapeHtml(d.email || "")} • ${date}<br>TxID: ${escapeHtml(d.txId || "—")} • Sender: ${escapeHtml(d.sender || "—")}</div>
+    </div>
+    <div class="actions">
+      ${!isHistory ? `<button class="btn-small btn-green" data-approve="${d.id}">Approve</button>
+        <button class="btn-small btn-red" data-reject="${d.id}">Reject</button>` : ""}
+    </div>
+  `;
+  setTimeout(() => {
+    row.querySelector("[data-approve]")?.addEventListener("click", () => approveDeposit(d));
+    row.querySelector("[data-reject]")?.addEventListener("click", () => rejectDeposit(d));
+  }, 0);
+  return row;
+}
+async function approveDeposit(d) {
+  if (!confirm(`Approve $${d.amount} for ${d.email}?`)) return;
+  const wRef = doc(db, "wallets", d.uid);
+  await runTransaction(db, async (tx) => {
+    const s = await tx.get(wRef);
+    const cur = Number(s.data()?.real?.usd || 0);
+    tx.update(wRef, { "real.usd": cur + Number(d.amount) });
+  });
+  await updateDoc(doc(db, "deposits", d.id), { status: "approved", processedBy: currentAdmin.email, processedAt: serverTimestamp() });
+  await logAdmin("deposit_approve", d.uid, d.amount, `Deposit #${d.id}`, d.id);
+  loadDeposits(); loadDashboard();
+}
+async function rejectDeposit(d) {
+  const reason = prompt("Rejection reason:", "Invalid transaction");
+  if (reason === null) return;
+  await updateDoc(doc(db, "deposits", d.id), { status: "rejected", rejectReason: reason, processedBy: currentAdmin.email, processedAt: serverTimestamp() });
+  loadDeposits(); loadDashboard();
+}
+// ---------- WITHDRAWALS ----------
+async function loadWithdrawals() {
+  const snap = await getDocs(collection(db, "withdrawals"));
+  const all = [];
+  snap.forEach(d => all.push({ id: d.id, ...d.data() }));
+  all.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  const pending = all.filter(w => w.status === "pending");
+  const history = all.filter(w => w.status !== "pending");
+  const pEl = document.getElementById("pendingWithdrawals");
+  pEl.innerHTML = pending.length === 0 ? '<div class="empty">No pending withdrawals</div>' : "";
+  pending.forEach(w => pEl.appendChild(withdrawRow(w)));
+  const hEl = document.getElementById("historyWithdrawals");
+  hEl.innerHTML = history.length === 0 ? '<div class="empty">No history</div>' : "";
+  history.forEach(w => hEl.appendChild(withdrawRow(w, true)));
+}
+function withdrawRow(w, isHistory = false) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const date = w.createdAt?.toDate ? w.createdAt.toDate().toLocaleString() : "—";
+  const dest = w.category === "pk" ? `${w.method} — ${w.accountHolder} / ${w.accountNumber}` : `${w.method} — ${w.walletAddress}`;
+  row.innerHTML = `
+    <div class="info">
+      <div class="name">$${Number(w.amount || 0).toFixed(2)} via ${escapeHtml(w.method || "")} <span class="status-chip ${w.status}">${(w.status || "").toUpperCase()}</span></div>
+      <div class="sub">${escapeHtml(w.email || "")} • ${date}<br>To: ${escapeHtml(dest || "")}<br>Net: $${Number(w.netAmount || w.amount).toFixed(2)}</div>
+    </div>
+    <div class="actions">
+      ${!isHistory ? `<button class="btn-small btn-green" data-approve="${w.id}">Approve</button>
+        <button class="btn-small btn-red" data-reject="${w.id}">Reject</button>` : ""}
+    </div>
+  `;
+  setTimeout(() => {
+    row.querySelector("[data-approve]")?.addEventListener("click", () => approveWithdraw(w));
+    row.querySelector("[data-reject]")?.addEventListener("click", () => rejectWithdraw(w));
+  }, 0);
+  return row;
+}
+async function approveWithdraw(w) {
+  if (!confirm(`Approve $${w.amount} for ${w.email}?\nSend manually to ${w.method} first`)) return;
+  await updateDoc(doc(db, "withdrawals", w.id), { status: "approved", processedBy: currentAdmin.email, processedAt: serverTimestamp() });
+  await logAdmin("withdrawal_approve", w.uid, w.amount, `Withdrawal #${w.id}`, w.id);
+  loadWithdrawals(); loadDashboard();
+}
+async function rejectWithdraw(w) {
+  const reason = prompt("Rejection reason:", "Invalid request");
+  if (reason === null) return;
+  const wRef = doc(db, "wallets", w.uid);
+  await runTransaction(db, async (tx) => {
+    const s = await tx.get(wRef);
+    const cur = Number(s.data()?.real?.usd || 0);
+    tx.update(wRef, { "real.usd": cur + Number(w.amount) });
+  });
+  await updateDoc(doc(db, "withdrawals", w.id), { status: "rejected", rejectReason: reason, processedBy: currentAdmin.email, processedAt: serverTimestamp() });
+  loadWithdrawals(); loadDashboard();
+}
+
+// ---------- MARKETS (fallback) ----------
+const DEFAULT_COINS = {
+  BTC: { min: 470500, max: 480500, price: 475500 },
+  ETH: { min: 1454, max: 1580, price: 1517 },
+  LTC: { min: 42, max: 45, price: 43.5 },
+  SOL: { min: 56, max: 71, price: 63.5 },
+  XRP: { min: 0.5, max: 0.7, price: 0.6 },
+  BNB: { min: 436, max: 568, price: 502 },
+  DOGE: { min: 0.1, max: 0.2, price: 0.15 },
+  TRX: { min: 0.27908, max: 0.34, price: 0.31 },
+  ADA: { min: 0.5, max: 0.8, price: 0.65 }
+};
+async function loadMarkets() {
+  const sSnap = await getDoc(doc(db, "settings", "prices"));
+  const current = sSnap.exists() ? sSnap.data() : {};
+  const listEl = document.getElementById("marketsList");
+  listEl.innerHTML = "";
+  Object.keys(DEFAULT_COINS).forEach(sym => {
+    const c = DEFAULT_COINS[sym];
+    const cfg = current[sym] || {};
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <div class="info" style="flex:1;">
+        <div class="name">${sym}/USD</div>
+        <div class="form-grid" style="margin-top:6px;">
+          <div class="field"><label>Min</label><input type="number" id="mk_${sym}_min" value="${cfg.min ?? c.min}" step="0.01"></div>
+          <div class="field"><label>Max</label><input type="number" id="mk_${sym}_max" value="${cfg.max ?? c.max}" step="0.01"></div>
+          <div class="field"><label>Current</label><input type="number" id="mk_${sym}_price" value="${cfg.price ?? c.price}" step="0.01"></div>
+        </div>
+      </div>
+      <div class="actions"><button class="btn-small btn-green" data-save-market="${sym}">Save</button></div>
+    `;
+    listEl.appendChild(row);
+  });
+  listEl.querySelectorAll("[data-save-market]").forEach(btn => {
+    btn.onclick = async () => {
+      const sym = btn.dataset.saveMarket;
+      const min = Number(document.getElementById(`mk_${sym}_min`).value);
+      const max = Number(document.getElementById(`mk_${sym}_max`).value);
+      const price = Number(document.getElementById(`mk_${sym}_price`).value);
+      await setDoc(doc(db, "settings", "prices"), { [sym]: { min, max, price } }, { merge: true });
+      alert(`${sym} saved`);
+    };
+  });
+}
+
+// ---------- DEPOSIT METHODS ----------
+let depositMethods = [];
+async function loadDepositMethods() {
+  const sSnap = await getDoc(doc(db, "settings", "payment"));
+  const s = sSnap.exists() ? sSnap.data() : {};
+  depositMethods = Array.isArray(s.depositMethods) ? s.depositMethods : [];
+  document.getElementById("depTrc20").value = s.usdtTRC20 || "";
+  document.getElementById("depTrc20Qr").value = s.usdtTRC20Qr || "";
+  document.getElementById("depBep20").value = s.usdtBEP20 || "";
+  document.getElementById("depBep20Qr").value = s.usdtBEP20Qr || "";
+  document.getElementById("depErc20").value = s.usdtERC20 || "";
+  document.getElementById("depErc20Qr").value = s.usdtERC20Qr || "";
+  renderDepositMethods();
+}
+function renderDepositMethods() {
+  const wrap = document.getElementById("depositMethodsList");
+  wrap.innerHTML = "";
+  if (depositMethods.length === 0) { wrap.innerHTML = '<div class="empty">No methods yet</div>'; return; }
+  depositMethods.forEach((m, i) => {
+    const card = document.createElement("div");
+    card.className = "method-card";
+    card.innerHTML = `
+      <div class="head">
+        <div class="title">${escapeHtml(m.name || "Method")} <span class="status-chip ${m.enabled !== false ? "enabled" : "disabled"}">${m.enabled !== false ? "ENABLED" : "DISABLED"}</span></div>
+        <div class="actions">
+          <button class="btn-small btn-gold" data-toggle="${i}">${m.enabled !== false ? "Disable" : "Enable"}</button>
+          <button class="btn-small btn-red" data-del="${i}">Delete</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Name</label><input type="text" data-i="${i}" data-f="name" value="${escapeHtml(m.name || "")}"></div>
+        <div class="field"><label>Logo URL</label><input type="text" data-i="${i}" data-f="logo" value="${escapeHtml(m.logo || "")}"></div>
+        <div class="field"><label>Number</label><input type="text" data-i="${i}" data-f="number" value="${escapeHtml(m.number || "")}"></div>
+        <div class="field"><label>Holder</label><input type="text" data-i="${i}" data-f="holder" value="${escapeHtml(m.holder || "")}"></div>
+        <div class="field"><label>Till ID</label><input type="text" data-i="${i}" data-f="tillId" value="${escapeHtml(m.tillId || "")}"></div>
+        <div class="field"><label>QR URL</label><input type="text" data-i="${i}" data-f="qr" value="${escapeHtml(m.qr || "")}"></div>
+        <div class="field"><label>Instructions</label><input type="text" data-i="${i}" data-f="instructions" value="${escapeHtml(m.instructions || "")}"></div>
+      </div>
+      ${m.logo ? `<img class="preview-img" src="${escapeHtml(m.logo)}" onerror="this.style.display='none'">` : ""}
+    `;
+    wrap.appendChild(card);
+  });
+  wrap.querySelectorAll("input[data-i]").forEach(inp => {
+    inp.oninput = () => {
+      const i = Number(inp.dataset.i);
+      depositMethods[i][inp.dataset.f] = inp.value;
+    };
+  });
+  wrap.querySelectorAll("[data-toggle]").forEach(btn => {
+    btn.onclick = () => {
+      const i = Number(btn.dataset.toggle);
+      depositMethods[i].enabled = depositMethods[i].enabled === false ? true : false;
+      renderDepositMethods();
+    };
+  });
+  wrap.querySelectorAll("[data-del]").forEach(btn => {
+    btn.onclick = () => {
+      depositMethods.splice(Number(btn.dataset.del), 1);
+      renderDepositMethods();
+    };
+  });
+}
+document.getElementById("addDepMethod").onclick = () => {
+  depositMethods.push({ name: "", logo: "", number: "", holder: "", tillId: "", qr: "", instructions: "", enabled: true });
+  renderDepositMethods();
+};
+document.getElementById("saveDepMethods").onclick = async () => {
+  await setDoc(doc(db, "settings", "payment"), {
+    depositMethods,
+    usdtTRC20: document.getElementById("depTrc20").value.trim(),
+    usdtTRC20Qr: document.getElementById("depTrc20Qr").value.trim(),
+    usdtBEP20: document.getElementById("depBep20").value.trim(),
+    usdtBEP20Qr: document.getElementById("depBep20Qr").value.trim(),
+    usdtERC20: document.getElementById("depErc20").value.trim(),
+    usdtERC20Qr: document.getElementById("depErc20Qr").value.trim()
+  }, { merge: true });
+  alert("Deposit methods saved ✅");
+};
+
+// ---------- WITHDRAWAL METHODS ----------
+let withdrawMethods = [];
+async function loadWithdrawMethods() {
+  const sSnap = await getDoc(doc(db, "settings", "payment"));
+  const s = sSnap.exists() ? sSnap.data() : {};
+  withdrawMethods = Array.isArray(s.withdrawMethods) ? s.withdrawMethods : [];
+  renderWithdrawMethods();
+}
+function renderWithdrawMethods() {
+  const wrap = document.getElementById("withdrawMethodsList");
+  wrap.innerHTML = "";
+  if (withdrawMethods.length === 0) { wrap.innerHTML = '<div class="empty">No methods yet</div>'; return; }
+  withdrawMethods.forEach((m, i) => {
+    const card = document.createElement("div");
+    card.className = "method-card";
+    card.innerHTML = `
+      <div class="head">
+        <div class="title">${escapeHtml(m.name || "Method")} <span class="status-chip ${m.enabled !== false ? "enabled" : "disabled"}">${m.enabled !== false ? "ENABLED" : "DISABLED"}</span></div>
+        <div class="actions">
+          <button class="btn-small btn-gold" data-toggle="${i}">${m.enabled !== false ? "Disable" : "Enable"}</button>
+          <button class="btn-small btn-red" data-del="${i}">Delete</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Name</label><input type="text" data-i="${i}" data-f="name" value="${escapeHtml(m.name || "")}"></div>
+        <div class="field"><label>Logo URL</label><input type="text" data-i="${i}" data-f="logo" value="${escapeHtml(m.logo || "")}"></div>
+        <div class="field"><label>Min Withdrawal ($)</label><input type="number" data-i="${i}" data-f="min" value="${m.min || 1}"></div>
+        <div class="field"><label>Max Withdrawal ($)</label><input type="number" data-i="${i}" data-f="max" value="${m.max || 10000}"></div>
+      </div>
+      ${m.logo ? `<img class="preview-img" src="${escapeHtml(m.logo)}" onerror="this.style.display='none'">` : ""}
+    `;
+    wrap.appendChild(card);
+  });
+  wrap.querySelectorAll("input[data-i]").forEach(inp => {
+    inp.oninput = () => {
+      const i = Number(inp.dataset.i);
+      withdrawMethods[i][inp.dataset.f] = inp.value;
+    };
+  });
+  wrap.querySelectorAll("[data-toggle]").forEach(btn => {
+    btn.onclick = () => {
+      const i = Number(btn.dataset.toggle);
+      withdrawMethods[i].enabled = withdrawMethods[i].enabled === false ? true : false;
+      renderWithdrawMethods();
+    };
+  });
+  wrap.querySelectorAll("[data-del]").forEach(btn => {
+    btn.onclick = () => {
+      withdrawMethods.splice(Number(btn.dataset.del), 1);
+      renderWithdrawMethods();
+    };
+  });
+}
+document.getElementById("addWithdrawMethod").onclick = () => {
+  withdrawMethods.push({ name: "", logo: "", min: 1, max: 10000, enabled: true });
+  renderWithdrawMethods();
+};
+document.getElementById("saveWithdrawMethods").onclick = async () => {
+  await setDoc(doc(db, "settings", "payment"), { withdrawMethods }, { merge: true });
+  alert("Withdrawal methods saved ✅");
+};
+
+// ---------- QR PAYMENTS ----------
+let qrPayments = [];
+async function loadQrPayments() {
+  const sSnap = await getDoc(doc(db, "settings", "payment"));
+  const s = sSnap.exists() ? sSnap.data() : {};
+  qrPayments = Array.isArray(s.qrPayments) ? s.qrPayments : [];
+  renderQrList();
+}
+function renderQrList() {
+  const wrap = document.getElementById("qrList");
+  wrap.innerHTML = "";
+  if (qrPayments.length === 0) { wrap.innerHTML = '<div class="empty">No QR payments yet</div>'; return; }
+  qrPayments.forEach((q, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <div class="info">
+        <div class="name">${escapeHtml(q.name || "")}</div>
+        <div class="sub">Number: ${escapeHtml(q.number || "—")} • Holder: ${escapeHtml(q.holder || "—")}<br>QR: ${escapeHtml(q.qrImage || "—")}</div>
+      </div>
+      <div class="actions"><button class="btn-small btn-red" data-delqr="${i}">Delete</button></div>
+    `;
+    wrap.appendChild(row);
+  });
+  wrap.querySelectorAll("[data-delqr]").forEach(btn => {
+    btn.onclick = () => {
+      qrPayments.splice(Number(btn.dataset.delqr), 1);
+      renderQrList();
+    };
+  });
+}
+document.getElementById("addQrBtn").onclick = () => {
+  const name = document.getElementById("qrName").value.trim();
+  const logo = document.getElementById("qrLogo").value.trim();
+  const qrImage = document.getElementById("qrImage").value.trim();
+  const number = document.getElementById("qrNumber").value.trim();
+  const holder = document.getElementById("qrHolder").value.trim();
+  const instructions = document.getElementById("qrInstructions").value.trim();
+  if (!name || !qrImage) return alert("Name and QR image required");
+  qrPayments.push({ name, logo, qrImage, number, holder, instructions });
+  setDoc(doc(db, "settings", "payment"), { qrPayments }, { merge: true }).then(() => {
+    document.getElementById("qrName").value = "";
+    document.getElementById("qrLogo").value = "";
+    document.getElementById("qrImage").value = "";
+    document.getElementById("qrNumber").value = "";
+    document.getElementById("qrHolder").value = "";
+    document.getElementById("qrInstructions").value = "";
+    renderQrList();
+    alert("QR Payment added ✅");
+  });
+};
+
+// ---------- WEBSITE SETTINGS ----------
+async function loadSettings() {
+  const sSnap = await getDoc(doc(db, "settings", "website"));
+  const s = sSnap.exists() ? sSnap.data() : {};
+  document.getElementById("wsName").value = s.name || "BTC Trade";
+  document.getElementById("wsSupportEmail").value = s.supportEmail || "";
+  document.getElementById("wsSupportWhatsApp").value = s.supportWhatsApp || "";
+  document.getElementById("wsMaintenance").value = s.maintenance || "off";
+  document.getElementById("wsAnnouncement").value = s.announcement || "";
+  document.getElementById("wsSignupBonus").value = s.signupBonus || 0;
+  document.getElementById("wsReferralPct").value = s.referralPct || 0;
+}
+document.getElementById("saveSettings").onclick = async () => {
+  await setDoc(doc(db, "settings", "website"), {
+    name: document.getElementById("wsName").value.trim(),
+    supportEmail: document.getElementById("wsSupportEmail").value.trim(),
+    supportWhatsApp: document.getElementById("wsSupportWhatsApp").value.trim(),
+    maintenance: document.getElementById("wsMaintenance").value,
+    announcement: document.getElementById("wsAnnouncement").value.trim(),
+    signupBonus: Number(document.getElementById("wsSignupBonus").value) || 0,
+    referralPct: Number(document.getElementById("wsReferralPct").value) || 0
+  }, { merge: true });
+  alert("Website settings saved ✅");
+};
+
+// ---------- LOGOS ----------
+async function loadLogos() {
+  const sSnap = await getDoc(doc(db, "settings", "logos"));
+  const s = sSnap.exists() ? sSnap.data() : {};
+  document.getElementById("logoMain").value = s.main || "";
+  document.getElementById("logoAuth").value = s.auth || "";
+  document.getElementById("logoDashboard").value = s.dashboard || "";
+  document.getElementById("logoHeader").value = s.header || "";
+  document.getElementById("logoBTC").value = s.BTC || "";
+  document.getElementById("logoETH").value = s.ETH || "";
+  document.getElementById("logoLTC").value = s.LTC || "";
+  document.getElementById("logoSOL").value = s.SOL || "";
+  document.getElementById("logoXRP").value = s.XRP || "";
+  document.getElementById("logoBNB").value = s.BNB || "";
+  document.getElementById("logoDOGE").value = s.DOGE || "";
+  document.getElementById("logoTRX").value = s.TRX || "";
+  document.getElementById("logoADA").value = s.ADA || "";
+  document.getElementById("logoXAU").value = s.XAU || "";
+  document.getElementById("logoXAG").value = s.XAG || "";
+  document.getElementById("logoEURUSD").value = s.EURUSD || "";
+  document.getElementById("logoGBPUSD").value = s.GBPUSD || "";
+  document.getElementById("logoUSDJPY").value = s.USDJPY || "";
+  document.getElementById("logoAUDUSD").value = s.AUDUSD || "";
+  document.getElementById("logoUSDCAD").value = s.USDCAD || "";
+}
+document.getElementById("saveLogos").onclick = async () => {
+  await setDoc(doc(db, "settings", "logos"), {
+    main: document.getElementById("logoMain").value.trim(),
+    auth: document.getElementById("logoAuth").value.trim(),
+    dashboard: document.getElementById("logoDashboard").value.trim(),
+    header: document.getElementById("logoHeader").value.trim(),
+    BTC: document.getElementById("logoBTC").value.trim(),
+    ETH: document.getElementById("logoETH").value.trim(),
+    LTC: document.getElementById("logoLTC").value.trim(),
+    SOL: document.getElementById("logoSOL").value.trim(),
+    XRP: document.getElementById("logoXRP").value.trim(),
+    BNB: document.getElementById("logoBNB").value.trim(),
+    DOGE: document.getElementById("logoDOGE").value.trim(),
+    TRX: document.getElementById("logoTRX").value.trim(),
+    ADA: document.getElementById("logoADA").value.trim(),
+    XAU: document.getElementById("logoXAU").value.trim(),
+    XAG: document.getElementById("logoXAG").value.trim(),
+    EURUSD: document.getElementById("logoEURUSD").value.trim(),
+    GBPUSD: document.getElementById("logoGBPUSD").value.trim(),
+    USDJPY: document.getElementById("logoUSDJPY").value.trim(),
+    AUDUSD: document.getElementById("logoAUDUSD").value.trim(),
+    USDCAD: document.getElementById("logoUSDCAD").value.trim()
+  }, { merge: true });
+  alert("Logos saved ✅");
+};
+
+// ---------- TRADE SETTINGS (UPDATED) ----------
+async function loadTradeSettings() {
+  const sSnap = await getDoc(doc(db, "settings", "trade"));
+  const s = sSnap.exists() ? sSnap.data() : {};
+  document.getElementById("tsMinTrade").value = s.minTrade || 1;
+  document.getElementById("tsMaxTrade").value = s.maxTrade || 1000;
+  document.getElementById("tsProfitPct").value = s.profitPct || 100;
+  document.getElementById("tsTaxRate").value = s.taxRate !== undefined ? (s.taxRate * 100).toFixed(2) : 4;
+  document.getElementById("tsDurations").value = Array.isArray(s.durations) ? s.durations.join(",") : "30,60,120";
+  const mv = typeof s.minMoveThreshold === "number" ? s.minMoveThreshold : 0.00015;
+  document.getElementById("tsMinMoveThreshold").value = (mv * 100).toFixed(3).replace(/\.?0+$/, "");
+  document.getElementById("tsSpeed").value = s.speed || 0.0008;
+  document.getElementById("tsEnabled").value = s.movementEnabled === false ? "off" : "on";
+}
+document.getElementById("saveTradeSettings").onclick = async () => {
+  const durs = document.getElementById("tsDurations").value.split(",").map(x => Number(x.trim())).filter(x => x > 0);
+  const taxPct = Number(document.getElementById("tsTaxRate").value) || 4;
+  const minMovePct = Number(document.getElementById("tsMinMoveThreshold").value) || 0.015;
+  await setDoc(doc(db, "settings", "trade"), {
+    minTrade: Number(document.getElementById("tsMinTrade").value) || 1,
+    maxTrade: Number(document.getElementById("tsMaxTrade").value) || 1000,
+    profitPct: Number(document.getElementById("tsProfitPct").value) || 100,
+    taxRate: taxPct / 100,
+    durations: durs,
+    minMoveThreshold: minMovePct / 100,
+    speed: Number(document.getElementById("tsSpeed").value) || 0.0008,
+    movementEnabled: document.getElementById("tsEnabled").value === "on"
+  }, { merge: true });
+  alert("Trade settings saved ✅");
+};
+
+// ---------- SUPPORT CHATS ----------
+let chatListUnsub = null;
+function loadChats() {
+  if (chatListUnsub) chatListUnsub();
+  chatListUnsub = onSnapshot(collection(db, "chats"), (snap) => {
+    const listEl = document.getElementById("chatList");
+    listEl.innerHTML = "";
+    const chats = [];
+    snap.forEach(d => chats.push({ uid: d.id, ...d.data() }));
+    chats.sort((a, b) => (b.lastMessageAt?.toMillis?.() || 0) - (a.lastMessageAt?.toMillis?.() || 0));
+    if (chats.length === 0) { listEl.innerHTML = '<div class="empty">No chats yet</div>'; return; }
+    chats.forEach(c => {
+      const item = document.createElement("div");
+      item.className = "chat-item" + (c.uid === currentChatUid ? " active" : "");
+      item.innerHTML = `
+        <div class="chat-email">${escapeHtml(c.name || c.email || c.uid)}</div>
+        <div class="chat-last">${escapeHtml(c.lastMessage || "No messages yet")}</div>
+      `;
+      item.onclick = () => openChat(c.uid);
+      listEl.appendChild(item);
+    });
+  });
+}
+function openChat(uid) {
+  currentChatUid = uid;
+  document.getElementById("chatView").classList.remove("hidden");
+  document.getElementById("chatReply").classList.remove("hidden");
+  if (currentChatUnsub) currentChatUnsub();
+  currentChatUnsub = onSnapshot(collection(db, "chats", uid, "messages"), (snap) => {
+    const box = document.getElementById("chatView");
+    box.innerHTML = "";
+    const msgs = [];
+    snap.forEach(d => msgs.push(d.data()));
+    msgs.sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0));
+    if (msgs.length === 0) { box.innerHTML = '<div class="empty">No messages</div>'; return; }
+    msgs.forEach(m => {
+      const div = document.createElement("div");
+      div.className = "msg " + (m.sender === "user" ? "user" : "admin");
+      const t = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : "";
+      div.innerHTML = `${escapeHtml(m.text || "")}<span class="time">${t}</span>`;
+      box.appendChild(div);
+    });
+    box.scrollTop = box.scrollHeight;
+  });
+}
+document.getElementById("replyBtn").onclick = async () => {
+  if (!currentChatUid) return;
+  const input = document.getElementById("replyInput");
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  await addDoc(collection(db, "chats", currentChatUid, "messages"), { sender: "admin", text, createdAt: serverTimestamp() });
+  await setDoc(doc(db, "chats", currentChatUid), { lastMessage: text, lastMessageAt: serverTimestamp(), lastSender: "admin" }, { merge: true });
+};
+document.getElementById("replyInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); document.getElementById("replyBtn").click(); }
+});
+
+// ---------- CONTACT REQUESTS ----------
+async function loadContacts() {
+  const snap = await getDocs(collection(db, "contactRequests"));
+  const list = [];
+  snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+  list.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  const el = document.getElementById("contactsList");
+  if (list.length === 0) { el.innerHTML = '<div class="empty">No contact requests yet</div>'; return; }
+  el.innerHTML = "";
+  list.forEach(c => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const date = c.createdAt?.toDate ? c.createdAt.toDate().toLocaleString() : "—";
+    row.innerHTML = `
+      <div class="info">
+        <div class="name">${escapeHtml(c.name || "")} <span class="status-chip ${c.status === "pending" ? "pending" : "approved"}">${(c.status || "pending").toUpperCase()}</span></div>
+        <div class="sub">📞 ${escapeHtml(c.contact || "")} • ${escapeHtml(c.userEmail || "")} • ${date}<br>💬 ${escapeHtml(c.message || "")}</div>
+      </div>
+      <div class="actions">
+        ${c.status === "pending" ? `<button class="btn-small btn-green" data-done="${c.id}">Mark Done</button>` : ""}
+      </div>
+    `;
+    el.appendChild(row);
+  });
+  el.querySelectorAll("[data-done]").forEach(btn => {
+    btn.onclick = async () => {
+      await updateDoc(doc(db, "contactRequests", btn.dataset.done), { status: "done" });
+      loadContacts();
+    };
+  });
+}
+
+// ---------- ADMIN LOGS ----------
+async function loadLogs() {
+  const snap = await getDocs(collection(db, "adminLogs"));
+  const list = [];
+  snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+  list.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  const el = document.getElementById("logsList");
+  if (list.length === 0) { el.innerHTML = '<div class="empty">No logs yet</div>'; return; }
+  el.innerHTML = "";
+  list.slice(0, 100).forEach(l => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const date = l.createdAt?.toDate ? l.createdAt.toDate().toLocaleString() : "—";
+    row.innerHTML = `
+      <div class="info">
+        <div class="name">${escapeHtml(l.action || "")} ${l.amount ? "• $" + Number(l.amount).toFixed(2) : ""}</div>
+        <div class="sub">By: ${escapeHtml(l.adminEmail || "")} • ${date}<br>Target: ${escapeHtml(l.targetUid || "—")} • ${escapeHtml(l.reason || "")}</div>
+      </div>
+    `;
+    el.appendChild(row);
+  });
+}
+
+async function logAdmin(action, targetUid, amount, reason, refId) {
+  await addDoc(collection(db, "adminLogs"), {
+    adminEmail: currentAdmin.email,
+    action, targetUid, amount: amount || 0, reason: reason || "",
+    refId: refId || "", createdAt: serverTimestamp()
+  });
+  loadLogs();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+</script>
+</body>
+</html>

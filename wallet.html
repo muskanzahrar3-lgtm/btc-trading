@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="./">
+<title>BTC Trade — Wallet</title>
+<style>
+  :root {
+    --navy: #0a1428; --navy-2: #0f1e38; --navy-3: #152a4a;
+    --cyan: #00d4ff; --cyan-2: #00a8cc; --gold: #ffc107;
+    --white: #fff; --gray: #8a9bb8; --red: #ff4757; --green: #2ed573;
+    --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--navy); color: var(--white);
+    min-height: 100vh; padding-bottom: 90px;
+  }
+
+  /* HEADER */
+  .app-header {
+    background: var(--navy-2); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+  }
+  .back-btn { color: var(--white); text-decoration: none; font-size: 22px; padding: 0 8px 0 0; }
+  .header-brand { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  .header-brand .btc { color: var(--gold); }
+  .header-brand .trade { color: var(--cyan); }
+  .wallet-pill {
+    background: var(--navy-3); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 12px; font-size: 13px;
+    font-weight: 600; display: flex; align-items: center; gap: 6px;
+  }
+  .wallet-pill .acct { color: var(--gray); font-size: 10px; letter-spacing: 1px; }
+  .wallet-pill .bal { color: var(--cyan); }
+  body[data-account="demo"] .wallet-pill .bal,
+  body[data-account="demo"] .wallet-pill .acct { color: var(--gold); }
+
+  /* MAIN */
+  .main-content { padding: 16px; max-width: 900px; margin: 0 auto; }
+
+  /* BALANCE CARD */
+  .balance-card {
+    background: linear-gradient(135deg, #1a2f52, #0f1e38);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 22px; margin-bottom: 16px;
+    position: relative; overflow: hidden;
+  }
+  .balance-card.real { border-color: rgba(0,212,255,0.5); }
+  .balance-card.demo { border-color: rgba(255,193,7,0.5); }
+  .balance-card::before {
+    content: ""; position: absolute; top: -50%; right: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle, rgba(0,212,255,0.12), transparent 60%);
+    pointer-events: none;
+  }
+  .balance-card.demo::before {
+    background: radial-gradient(circle, rgba(255,193,7,0.12), transparent 60%);
+  }
+  .balance-card .lbl {
+    font-size: 11px; color: var(--gray);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    position: relative; z-index: 1;
+  }
+  .balance-card .amt {
+    font-size: 34px; font-weight: 800;
+    color: var(--cyan); margin-top: 6px;
+    text-shadow: 0 0 20px rgba(0,212,255,0.4);
+    position: relative; z-index: 1;
+  }
+  .balance-card.demo .amt {
+    color: var(--gold); text-shadow: 0 0 20px rgba(255,193,7,0.4);
+  }
+  .balance-card .sub {
+    font-size: 12px; color: var(--gray); margin-top: 6px;
+    position: relative; z-index: 1;
+  }
+
+  /* ACTION BUTTONS */
+  .action-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    margin-bottom: 18px;
+  }
+  .btn-action {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 16px 12px; border-radius: 12px;
+    text-decoration: none; font-size: 13px; font-weight: 700;
+    transition: all 0.15s;
+  }
+  .btn-deposit {
+    background: linear-gradient(135deg, var(--green), #28b463);
+    color: #fff;
+  }
+  .btn-withdraw {
+    background: linear-gradient(135deg, var(--gold), #ffb400);
+    color: var(--navy);
+  }
+  .btn-action:hover { transform: translateY(-2px); }
+  .btn-action .ic { font-size: 20px; }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 8px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 10px 4px; background: none; border: none;
+    color: var(--gray); font-size: 13px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; font-family: inherit;
+    border-bottom: 2px solid transparent;
+    margin-right: 16px;
+  }
+  .tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+  body[data-account="demo"] .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* TX LIST */
+  .tx-list { display: flex; flex-direction: column; gap: 8px; }
+  .tx-item {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px;
+  }
+  .tx-item .left { flex: 1; min-width: 0; }
+  .tx-item .title { font-size: 14px; font-weight: 700; }
+  .tx-item .meta { font-size: 11px; color: var(--gray); margin-top: 3px; }
+  .tx-item .right { text-align: right; flex-shrink: 0; }
+  .tx-item .amt { font-size: 15px; font-weight: 800; }
+  .tx-item .amt.plus { color: var(--green); }
+  .tx-item .amt.minus { color: var(--red); }
+  .tx-item .status { font-size: 11px; font-weight: 700; margin-top: 2px; }
+  .tx-item .status.pending { color: var(--gold); }
+  .tx-item .status.approved, .tx-item .status.win { color: var(--green); }
+  .tx-item .status.rejected, .tx-item .status.loss { color: var(--red); }
+  .tx-item .status.active { color: var(--cyan); }
+
+  .empty {
+    text-align: center; padding: 40px 20px;
+    color: var(--gray); font-size: 13px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body data-account="real">
+
+  <header class="app-header">
+    <a href="dashboard.html" class="back-btn">←</a>
+    <div class="header-brand"><span class="btc">BTC</span> <span class="trade">Trade</span></div>
+    <div class="wallet-pill">
+      <span class="acct" id="acctLabel">REAL</span>
+      <span class="bal" id="headerBal">$0.00</span>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- BALANCE CARD -->
+    <div class="balance-card real" id="balanceCard">
+      <div class="lbl" id="balLbl">REAL WALLET</div>
+      <div class="amt" id="mainBal">$0.00</div>
+      <div class="sub" id="balSub">Available for withdrawal</div>
+    </div>
+
+    <!-- DEPOSIT / WITHDRAW BUTTONS (Real only) -->
+    <div class="action-row real-only" id="actionRow">
+      <a href="deposit.html" class="btn-action btn-deposit">
+        <span class="ic">⬇</span> Deposit
+      </a>
+      <a href="withdrawal.html" class="btn-action btn-withdraw">
+        <span class="ic">⬆</span> Withdraw
+      </a>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" data-tab="all">All</button>
+      <button class="tab" data-tab="deposits" id="tabDeposits">Deposits</button>
+      <button class="tab" data-tab="withdrawals" id="tabWithdrawals">Withdrawals</button>
+      <button class="tab" data-tab="trades">Trades</button>
+    </div>
+
+    <!-- TX LIST -->
+    <div class="tx-list" id="txList">
+      <div class="empty">Loading transactions...</div>
+    </div>
+
+  </main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, onSnapshot,
+  collection, query, where, orderBy, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC_AOywyrRe4qQi-damJHU3n-ZP3DZPMgk",
+  authDomain: "game-1138b.firebaseapp.com",
+  projectId: "game-1138b",
+  storageBucket: "game-1138b.firebasestorage.app",
+  messagingSenderId: "231323028033",
+  appId: "1:231323028033:web:4497e8d659a2d133f694c0",
+  measurementId: "G-6TW28HG28J"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let accountType = "real";
+let currentTab = "all";
+let allTxs = [];
+
+// ---------- AUTH ----------
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace("login.html"); return; }
+  currentUser = user;
+
+  const uSnap = await getDoc(doc(db, "users", user.uid));
+  accountType = uSnap.exists() ? (uSnap.data().accountType || "real") : "real";
+  document.body.dataset.account = accountType;
+  document.getElementById("acctLabel").textContent = accountType.toUpperCase();
+
+  // Balance card
+  const card = document.getElementById("balanceCard");
+  const lbl = document.getElementById("balLbl");
+  const sub = document.getElementById("balSub");
+  card.className = "balance-card " + (accountType === "demo" ? "demo" : "real");
+  lbl.textContent = accountType === "demo" ? "DEMO WALLET" : "REAL WALLET";
+  sub.textContent = accountType === "demo" ? "Virtual — practice only" : "Available for withdrawal";
+
+  if (accountType === "demo") {
+    document.querySelectorAll(".real-only").forEach(el => el.classList.add("hidden"));
+    document.getElementById("tabDeposits").classList.add("hidden");
+    document.getElementById("tabWithdrawals").classList.add("hidden");
+  }
+
+  // Balance live
+  onSnapshot(doc(db, "wallets", user.uid), (snap) => {
+    if (!snap.exists()) return;
+    const w = snap.data();
+    const bal = accountType === "real" ? Number(w.real?.usd || 0) : Number(w.demo?.usd || 0);
+    document.getElementById("headerBal").textContent = "$" + bal.toFixed(2);
+    document.getElementById("mainBal").textContent = "$" + bal.toFixed(2);
+  });
+
+  loadAllTransactions();
+});
+
+// ---------- LOAD TRANSACTIONS ----------
+async function loadAllTransactions() {
+  allTxs = [];
+  const uid = currentUser.uid;
+
+  // 1. Deposits (only real)
+  if (accountType === "real") {
+    try {
+      const q = query(collection(db, "deposits"), where("uid", "==", uid), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      snap.forEach(d => {
+        const x = d.data();
+        allTxs.push({
+          type: "deposit",
+          title: `Deposit via ${x.method || "Unknown"}`,
+          amount: Number(x.amount || 0),
+          direction: "+",
+          status: x.status || "pending",
+          ts: x.createdAt?.toMillis?.() || Date.now(),
+          meta: x.txId ? `TxID: ${x.txId}` : ""
+        });
+      });
+    } catch (e) { console.warn("deposits:", e); }
+
+    // 2. Withdrawals (only real)
+    try {
+      const q = query(collection(db, "withdrawals"), where("uid", "==", uid), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      snap.forEach(d => {
+        const x = d.data();
+        allTxs.push({
+          type: "withdrawal",
+          title: `Withdraw via ${x.method || "Unknown"}`,
+          amount: Number(x.amount || 0),
+          direction: "-",
+          status: x.status || "pending",
+          ts: x.createdAt?.toMillis?.() || Date.now(),
+          meta: x.accountNumber ? `Acct: ${x.accountNumber}` : ""
+        });
+      });
+    } catch (e) { console.warn("withdrawals:", e); }
+  }
+
+  // 3. Trades (current account only)
+  try {
+    const q = query(collection(db, "trades"), where("uid", "==", uid), orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    snap.forEach(d => {
+      const x = d.data();
+      if (x.accountType !== accountType) return;
+      const won = x.status === "win";
+      const lost = x.status === "loss";
+      allTxs.push({
+        type: "trade",
+        title: `${x.coin} ${x.direction === "up" ? "↑ UP" : "↓ DOWN"}`,
+        amount: won ? Number(x.payout || 0) : lost ? -Number(x.amount || 0) : 0,
+        direction: won ? "+" : lost ? "-" : "",
+        status: x.status || "active",
+        ts: x.createdAt?.toMillis?.() || Date.now(),
+        meta: `Stake $${Number(x.amount || 0).toFixed(2)} • ${x.duration}s`
+      });
+    });
+  } catch (e) { console.warn("trades:", e); }
+
+  // Sort newest first
+  allTxs.sort((a, b) => b.ts - a.ts);
+  renderTxs();
+}
+
+// ---------- RENDER ----------
+function renderTxs() {
+  const list = document.getElementById("txList");
+  let filtered = allTxs;
+  if (currentTab === "deposits") filtered = allTxs.filter(t => t.type === "deposit");
+  else if (currentTab === "withdrawals") filtered = allTxs.filter(t => t.type === "withdrawal");
+  else if (currentTab === "trades") filtered = allTxs.filter(t => t.type === "trade");
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">No transactions yet.</div>';
+    return;
+  }
+
+  list.innerHTML = "";
+  filtered.slice(0, 50).forEach(tx => {
+    const item = document.createElement("div");
+    item.className = "tx-item";
+    const amtClass = tx.direction === "+" ? "plus" : tx.direction === "-" ? "minus" : "";
+    const amtText = tx.direction === "+" ? "+$" + Math.abs(tx.amount).toFixed(2)
+                  : tx.direction === "-" ? "-$" + Math.abs(tx.amount).toFixed(2)
+                  : "$" + Math.abs(tx.amount).toFixed(2);
+    item.innerHTML = `
+      <div class="left">
+        <div class="title">${tx.title}</div>
+        <div class="meta">${tx.meta} • ${new Date(tx.ts).toLocaleString()}</div>
+      </div>
+      <div class="right">
+        <div class="amt ${amtClass}">${amtText}</div>
+        <div class="status ${tx.status}">${(tx.status || "").toUpperCase()}</div>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+// ---------- TABS ----------
+document.querySelectorAll(".tab").forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    currentTab = t.dataset.tab;
+    renderTxs();
+  };
+});
+</script>
+</body>
+</html>

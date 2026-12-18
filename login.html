@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="./">
+<title>BTC Trade — Login</title>
+<style>
+  :root {
+    --navy: #0a1428; --navy-2: #0f1e38; --navy-3: #152a4a;
+    --cyan: #00d4ff; --cyan-2: #00a8cc; --gold: #ffc107;
+    --white: #fff; --gray: #8a9bb8; --red: #ff4757; --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-3) 100%);
+    color: var(--white); min-height: 100vh;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .auth-card {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 36px 28px; width: 100%; max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+  .brand { text-align: center; margin-bottom: 28px; }
+  .brand .logo { font-size: 30px; font-weight: 800; letter-spacing: 2px; }
+  .brand .btc { color: var(--gold); }
+  .brand .trade { color: var(--cyan); }
+  .brand img { max-height: 60px; max-width: 200px; object-fit: contain; }
+  .brand .tagline { color: var(--gray); font-size: 13px; margin-top: 6px; }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; color: var(--gray); margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 12px 14px; background: var(--navy);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--white); font-size: 15px; outline: none; font-family: inherit;
+  }
+  .field input:focus { border-color: var(--cyan); }
+  .field-row { display: flex; justify-content: flex-end; margin-bottom: 18px; font-size: 13px; }
+  .field-row a { color: var(--cyan); text-decoration: none; }
+  .btn-primary {
+    width: 100%; padding: 13px; background: linear-gradient(90deg, var(--cyan), var(--cyan-2));
+    border: none; border-radius: 10px; color: var(--navy);
+    font-weight: 700; font-size: 15px; cursor: pointer; font-family: inherit;
+  }
+  .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+  .error { color: var(--red); font-size: 13px; margin-top: 12px; text-align: center; min-height: 18px; }
+  .switch { text-align: center; margin-top: 20px; font-size: 14px; color: var(--gray); }
+  .switch a { color: var(--cyan); text-decoration: none; font-weight: 600; }
+  .back-home { text-align: center; margin-top: 14px; font-size: 13px; }
+  .back-home a { color: var(--gray); text-decoration: none; }
+</style>
+</head>
+<body>
+
+  <div class="auth-card">
+    <div class="brand">
+      <div class="logo" id="brandLogo">
+        <span class="btc">BTC</span> <span class="trade">Trade</span>
+      </div>
+      <div class="tagline" id="brandTagline">Welcome back — Login to continue</div>
+    </div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="you@gmail.com" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+      <div class="field-row">
+        <a href="#" id="forgotLink">Forgot Password?</a>
+      </div>
+      <button type="submit" class="btn-primary" id="loginBtn">Login</button>
+      <div class="error" id="errorMsg"></div>
+    </form>
+
+    <p class="switch">Don't have an account? <a href="register.html">Register</a></p>
+    <p class="back-home"><a href="index.html">← Back to Home</a></p>
+  </div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC_AOywyrRe4qQi-damJHU3n-ZP3DZPMgk",
+  authDomain: "game-1138b.firebaseapp.com",
+  projectId: "game-1138b",
+  storageBucket: "game-1138b.firebasestorage.app",
+  messagingSenderId: "231323028033",
+  appId: "1:231323028033:web:4497e8d659a2d133f694c0",
+  measurementId: "G-6TW28HG28J"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// ---------- LIVE LOGOS + SETTINGS ----------
+onSnapshot(doc(db, "settings", "logos"), (snap) => {
+  if (!snap.exists()) return;
+  const l = snap.data();
+  if (l.auth && l.auth.trim() !== "") {
+    document.getElementById("brandLogo").innerHTML =
+      `<img src="${l.auth}" alt="Logo" onerror="this.outerHTML='<span class=&quot;btc&quot;>BTC</span> <span class=&quot;trade&quot;>Trade</span>'">`;
+  }
+});
+onSnapshot(doc(db, "settings", "website"), (snap) => {
+  if (!snap.exists()) return;
+  const s = snap.data();
+  if (s.name) document.title = s.name + " — Login";
+});
+
+// ---------- LOGIN ----------
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("loginBtn");
+  const err = document.getElementById("errorMsg");
+  err.textContent = "";
+  btn.disabled = true; btn.textContent = "Logging in...";
+
+  try {
+    const cred = await signInWithEmailAndPassword(auth,
+      document.getElementById("email").value.trim(),
+      document.getElementById("password").value);
+
+    const snap = await getDoc(doc(db, "users", cred.user.uid));
+    if (snap.exists() && snap.data().status === "blocked") {
+      await auth.signOut();
+      throw new Error("Your account has been blocked. Contact support.");
+    }
+    window.location.href = "dashboard.html";
+  } catch (ex) {
+    err.textContent = (ex.message || "Login failed").replace("Firebase: ", "");
+    btn.disabled = false; btn.textContent = "Login";
+  }
+});
+
+document.getElementById("forgotLink").addEventListener("click", async (e) => {
+  e.preventDefault();
+  const email = document.getElementById("email").value.trim();
+  if (!email) return alert("Please enter your email first.");
+  try {
+    await sendPasswordResetEmail(auth, email);
+    alert("Password reset link sent to " + email);
+  } catch (ex) {
+    alert((ex.message || "Failed").replace("Firebase: ", ""));
+  }
+});
+</script>
+</body>
+</html>

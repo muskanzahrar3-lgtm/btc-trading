@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="./">
+<title>BTC Trade — Deposit</title>
+<style>
+  :root {
+    --navy: #0a1428; --navy-2: #0f1e38; --navy-3: #152a4a;
+    --cyan: #00d4ff; --cyan-2: #00a8cc; --gold: #ffc107;
+    --white: #fff; --gray: #8a9bb8; --red: #ff4757; --green: #2ed573;
+    --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--navy); color: var(--white); min-height: 100vh; padding-bottom: 30px;
+  }
+  .app-header {
+    background: var(--navy-2); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+  }
+  .back-btn { color: var(--white); text-decoration: none; font-size: 22px; }
+  .header-brand { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  .header-brand .btc { color: var(--gold); }
+  .header-brand .trade { color: var(--cyan); }
+  .header-brand img { height: 28px; width: auto; max-width: 130px; object-fit: contain; border-radius: 6px; }
+  .wallet-pill {
+    background: var(--navy-3); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 12px; font-size: 13px;
+    font-weight: 600; display: flex; align-items: center; gap: 6px;
+  }
+  .wallet-pill .bal { color: var(--cyan); }
+
+  .main-content { padding: 16px; max-width: 600px; margin: 0 auto; }
+
+  .page-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--gray); margin-bottom: 18px; }
+
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .cat-card {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px 14px;
+    text-align: center; cursor: pointer; transition: all 0.2s;
+  }
+  .cat-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+  .cat-card.active {
+    border-color: var(--cyan);
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), var(--navy-2));
+    box-shadow: 0 0 20px rgba(0,212,255,0.2);
+  }
+  .cat-card .icon { font-size: 28px; margin-bottom: 8px; }
+  .cat-card .name { font-size: 14px; font-weight: 700; }
+  .cat-card .desc { font-size: 11px; color: var(--gray); margin-top: 3px; }
+
+  .panel {
+    background: var(--navy-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px; margin-bottom: 14px;
+  }
+  .panel h3 {
+    font-size: 14px; font-weight: 700; margin-bottom: 12px;
+    text-transform: uppercase; letter-spacing: 1px; color: var(--gray);
+  }
+
+  .method-row {
+    display: flex; gap: 8px; margin-bottom: 14px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .method-row::-webkit-scrollbar { display: none; }
+  .method-btn {
+    flex-shrink: 0; padding: 10px 14px; border-radius: 10px;
+    background: var(--navy-3); border: 1px solid var(--border);
+    color: var(--white); font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .method-btn img { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; }
+  .method-btn.active {
+    background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+    color: var(--navy); border-color: var(--cyan);
+  }
+
+  /* QR BOX */
+  .qr-box {
+    background: var(--navy); border: 1px dashed var(--cyan);
+    border-radius: 12px; padding: 16px; margin-bottom: 14px;
+    text-align: center;
+  }
+  .qr-img {
+    width: 200px; height: 200px; max-width: 100%;
+    margin: 0 auto 12px; display: block;
+    background: #fff; border-radius: 12px; padding: 8px; object-fit: contain;
+  }
+  .qr-label {
+    font-size: 12px; color: var(--gray); margin-bottom: 8px;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .qr-placeholder {
+    padding: 20px; color: var(--gray); font-size: 12px;
+  }
+
+  .pay-details {
+    background: var(--navy); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;
+  }
+  .pay-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; font-size: 13px; gap: 8px;
+  }
+  .pay-row:not(:last-child) { border-bottom: 1px solid var(--border); }
+  .pay-row .lbl { color: var(--gray); flex-shrink: 0; }
+  .pay-row .val { font-weight: 700; color: var(--white); word-break: break-all; text-align: right; }
+  .pay-row .val.mono { font-family: monospace; color: var(--cyan); }
+  .copy-btn {
+    background: var(--cyan); color: var(--navy); border: none;
+    border-radius: 6px; padding: 4px 10px; font-size: 11px;
+    font-weight: 700; cursor: pointer; margin-left: 6px;
+  }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--gray); margin-bottom: 5px; }
+  .field input {
+    width: 100%; padding: 12px 14px; background: var(--navy);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--white); font-size: 15px; outline: none; font-family: inherit;
+  }
+  .field input:focus { border-color: var(--cyan); }
+
+  .amount-calc {
+    font-size: 14px; color: var(--cyan); font-weight: 700;
+    margin-top: -8px; margin-bottom: 12px; min-height: 18px;
+  }
+
+  .btn-submit {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--green), #28b463);
+    color: #fff; border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .btn-submit:disabled { opacity: 0.6; cursor: wait; }
+
+  .note {
+    font-size: 12px; color: var(--gray); line-height: 1.6;
+    margin-top: 12px; padding: 12px;
+    background: rgba(0,212,255,0.06);
+    border-left: 3px solid var(--cyan);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .hidden { display: none !important; }
+  .empty { text-align: center; padding: 24px; color: var(--gray); font-size: 13px; }
+
+  .success-box {
+    background: rgba(46,213,115,0.1); border: 1px solid var(--green);
+    border-radius: 12px; padding: 20px; text-align: center; margin-top: 14px;
+  }
+  .success-box h3 { color: var(--green); margin-bottom: 8px; }
+  .success-box p { font-size: 13px; color: var(--gray); }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <a href="wallet.html" class="back-btn">←</a>
+    <div class="header-brand" id="headerBrand"><span class="btc">BTC</span> <span class="trade">Trade</span></div>
+    <div class="wallet-pill"><span class="bal" id="headerBal">$0.00</span></div>
+  </header>
+
+  <main class="main-content">
+    <div class="page-title">Deposit Funds</div>
+    <div class="page-sub">Choose your payment method below</div>
+
+    <div class="cat-grid">
+      <div class="cat-card" data-cat="pk">
+        <div class="icon">🇵🇰</div>
+        <div class="name">Pakistani Wallet</div>
+        <div class="desc">JazzCash / EasyPaisa / QR / Till</div>
+      </div>
+      <div class="cat-card" data-cat="crypto">
+        <div class="icon">₿</div>
+        <div class="name">Cryptocurrency</div>
+        <div class="desc">USDT (TRC20 / BEP20 / ERC20)</div>
+      </div>
+    </div>
+
+    <!-- PAKISTANI PANEL -->
+    <div id="pkPanel" class="hidden">
+      <div class="panel">
+        <h3>Select Payment Method</h3>
+        <div class="method-row" id="pkMethods"></div>
+
+        <div class="qr-box" id="pkQrBox" style="display:none;">
+          <div class="qr-label">Scan QR Code</div>
+          <img id="pkQrImg" class="qr-img" alt="QR">
+        </div>
+
+        <div class="pay-details" id="pkDetails"></div>
+
+        <div class="field">
+          <label>Deposit Amount (USD)</label>
+          <input type="number" id="pkAmount" placeholder="10" min="1" step="1" value="10">
+        </div>
+        <div class="amount-calc" id="pkCalc">You need to send: 2,800 PKR</div>
+
+        <div class="field">
+          <label>Transaction ID / Reference</label>
+          <input type="text" id="pkTxId" placeholder="e.g. 1234567890">
+        </div>
+        <div class="field">
+          <label>Sender Name</label>
+          <input type="text" id="pkSender" placeholder="Account holder name">
+        </div>
+        <div class="field">
+          <label>Sender Number (optional)</label>
+          <input type="text" id="pkSenderNum" placeholder="03XX-XXXXXXX">
+        </div>
+
+        <button class="btn-submit" id="pkSubmit">Submit Deposit Request</button>
+        <div class="note">
+          ⚠️ Send the exact amount to the details above. Admin will verify within 24 hours.
+        </div>
+      </div>
+    </div>
+
+    <!-- CRYPTO PANEL -->
+    <div id="cryptoPanel" class="hidden">
+      <div class="panel">
+        <h3>Select Network</h3>
+        <div class="method-row">
+          <button class="method-btn active" data-network="USDT TRC20">USDT TRC20</button>
+          <button class="method-btn" data-network="USDT BEP20">USDT BEP20</button>
+          <button class="method-btn" data-network="USDT ERC20">USDT ERC20</button>
+        </div>
+
+        <div class="qr-box" id="crQrBox" style="display:none;">
+          <div class="qr-label">Scan QR Code</div>
+          <img id="crQrImg" class="qr-img" alt="QR">
+        </div>
+
+        <div class="pay-details">
+          <div class="pay-row">
+            <span class="lbl">Network</span>
+            <span class="val" id="crNetwork">USDT TRC20</span>
+          </div>
+          <div class="pay-row">
+            <span class="lbl">Wallet Address</span>
+            <span class="val mono" style="font-size:11px;">
+              <span id="crAddress">—</span>
+              <button class="copy-btn" onclick="copyField('crAddress')">Copy</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Deposit Amount (USD)</label>
+          <input type="number" id="crAmount" placeholder="10" min="1" step="1" value="10">
+        </div>
+        <div class="amount-calc" id="crCalc">You need to send: 10.00 USDT</div>
+
+        <div class="field">
+          <label>Transaction Hash (TxID)</label>
+          <input type="text" id="crTxHash" placeholder="0x... or T...">
+        </div>
+
+        <button class="btn-submit" id="crSubmit">Submit Deposit Request</button>
+        <div class="note">
+          ⚠️ Send USDT only on the selected network. Wrong network = lost funds.
+        </div>
+      </div>
+    </div>
+
+    <div class="success-box hidden" id="successBox">
+      <h3>✅ Request Submitted</h3>
+      <p>Your deposit request is pending admin approval.</p>
+    </div>
+
+  </main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, addDoc, collection, serverTimestamp, onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC_AOywyrRe4qQi-damJHU3n-ZP3DZPMgk",
+  authDomain: "game-1138b.firebaseapp.com",
+  projectId: "game-1138b",
+  storageBucket: "game-1138b.firebasestorage.app",
+  messagingSenderId: "231323028033",
+  appId: "1:231323028033:web:4497e8d659a2d133f694c0",
+  measurementId: "G-6TW28HG28J"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let accountType = "real";
+let selectedMethod = null;
+let cryptoNetwork = "USDT TRC20";
+
+let settings = {
+  exchangeRate: 280,
+  depositMethods: [],
+  qrPayments: [],
+  usdtTRC20: "", usdtTRC20Qr: "",
+  usdtBEP20: "", usdtBEP20Qr: "",
+  usdtERC20: "", usdtERC20Qr: ""
+};
+
+window.copyField = function(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  navigator.clipboard.writeText(el.textContent).then(() => {
+    el.style.color = "#2ed573";
+    setTimeout(() => el.style.color = "", 800);
+  });
+};
+
+// ---------- AUTH ----------
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace("login.html"); return; }
+  currentUser = user;
+
+  const uSnap = await getDoc(doc(db, "users", user.uid));
+  accountType = uSnap.exists() ? (uSnap.data().accountType || "real") : "real";
+  if (accountType === "demo") {
+    alert("Deposit is only available in Real Account.");
+    window.location.replace("dashboard.html");
+    return;
+  }
+
+  onSnapshot(doc(db, "wallets", user.uid), (snap) => {
+    if (!snap.exists()) return;
+    document.getElementById("headerBal").textContent = "$" + Number(snap.data().real?.usd || 0).toFixed(2);
+  });
+
+  onSnapshot(doc(db, "settings", "payment"), (sSnap) => {
+    if (sSnap.exists()) {
+      const s = sSnap.data();
+      settings.exchangeRate = Number(s.exchangeRate || 280);
+      settings.depositMethods = Array.isArray(s.depositMethods) ? s.depositMethods : [];
+      settings.qrPayments = Array.isArray(s.qrPayments) ? s.qrPayments : [];
+      settings.usdtTRC20 = s.usdtTRC20 || "";
+      settings.usdtTRC20Qr = s.usdtTRC20Qr || "";
+      settings.usdtBEP20 = s.usdtBEP20 || "";
+      settings.usdtBEP20Qr = s.usdtBEP20Qr || "";
+      settings.usdtERC20 = s.usdtERC20 || "";
+      settings.usdtERC20Qr = s.usdtERC20Qr || "";
+    }
+    buildPkMethods();
+    updateCrypto();
+    updatePkCalc();
+  });
+});
+
+// ---------- HEADER LOGO ----------
+onSnapshot(doc(db, "settings", "logos"), (snap) => {
+  if (!snap.exists()) return;
+  const l = snap.data();
+  if (l.header && l.header.trim() !== "") {
+    document.getElementById("headerBrand").innerHTML = `<img src="${l.header}" alt="Logo" onerror="this.parentNode.innerHTML='<span class=&quot;btc&quot;>BTC</span> <span class=&quot;trade&quot;>Trade</span>'">`;
+  }
+});
+
+// ---------- CATEGORY ----------
+document.querySelectorAll(".cat-card").forEach(c => {
+  c.onclick = () => {
+    document.querySelectorAll(".cat-card").forEach(x => x.classList.remove("active"));
+    c.classList.add("active");
+    document.getElementById("pkPanel").classList.toggle("hidden", c.dataset.cat !== "pk");
+    document.getElementById("cryptoPanel").classList.toggle("hidden", c.dataset.cat !== "crypto");
+  };
+});
+
+// ---------- PK METHODS (from admin: depositMethods + qrPayments) ----------
+function buildPkMethods() {
+  const wrap = document.getElementById("pkMethods");
+  wrap.innerHTML = "";
+
+  // Combine depositMethods (enabled) + qrPayments
+  const methods = [
+    ...(settings.depositMethods || []).filter(m => m.enabled !== false),
+    ...(settings.qrPayments || [])
+  ];
+
+  if (methods.length === 0) {
+    wrap.innerHTML = '<div class="empty" style="width:100%;">No payment methods configured by admin.</div>';
+    document.getElementById("pkDetails").innerHTML = "";
+    document.getElementById("pkQrBox").style.display = "none";
+    selectedMethod = null;
+    return;
+  }
+
+  methods.forEach((m, i) => {
+    const b = document.createElement("button");
+    b.className = "method-btn" + (i === 0 ? " active" : "");
+    const logo = m.logo || "";
+    const qr = m.qrImage || m.qr || "";
+    b.innerHTML = `
+      ${logo ? `<img src="${logo}" onerror="this.style.display='none'">` : ""}
+      <span>${escapeHtml(m.name || ("Method " + (i + 1)))}</span>
+    `;
+    b.onclick = () => {
+      document.querySelectorAll("#pkMethods .method-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      selectedMethod = m;
+      renderPkDetails(m);
+    };
+    wrap.appendChild(b);
+  });
+
+  selectedMethod = methods[0];
+  renderPkDetails(selectedMethod);
+}
+
+function renderPkDetails(m) {
+  const details = document.getElementById("pkDetails");
+  const rows = [];
+  if (m.number) rows.push({ label: "Account / Number", value: m.number, copy: true, id: "pkNumber" });
+  if (m.holder) rows.push({ label: "Account Holder", value: m.holder });
+  if (m.tillId) rows.push({ label: "Till ID", value: m.tillId, copy: true, id: "pkTillId" });
+  if (m.instructions) rows.push({ label: "Instructions", value: m.instructions });
+
+  details.innerHTML = rows.map(r => `
+    <div class="pay-row">
+      <span class="lbl">${r.label}</span>
+      <span class="val ${r.copy ? 'mono' : ''}">
+        <span ${r.id ? `id="${r.id}"` : ""}>${escapeHtml(r.value)}</span>
+        ${r.copy && r.id ? `<button class="copy-btn" onclick="copyField('${r.id}')">Copy</button>` : ""}
+      </span>
+    </div>
+  `).join("");
+
+  // QR only if admin provided one
+  const qrBox = document.getElementById("pkQrBox");
+  const qrImg = document.getElementById("pkQrImg");
+  const qr = m.qrImage || m.qr || "";
+  if (qr && qr.trim() !== "") {
+    qrImg.src = qr;
+    qrImg.onerror = () => { qrBox.style.display = "none"; };
+    qrImg.onload = () => { qrBox.style.display = "block"; };
+    qrBox.style.display = "block";
+  } else {
+    qrBox.style.display = "none";
+    qrImg.removeAttribute("src");
+  }
+}
+
+// ---------- CRYPTO ----------
+document.querySelectorAll("#cryptoPanel .method-btn").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("#cryptoPanel .method-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    cryptoNetwork = b.dataset.network;
+    updateCrypto();
+  };
+});
+
+function updateCrypto() {
+  document.getElementById("crNetwork").textContent = cryptoNetwork;
+  let addr, qr;
+  if (cryptoNetwork === "USDT TRC20") { addr = settings.usdtTRC20; qr = settings.usdtTRC20Qr; }
+  else if (cryptoNetwork === "USDT BEP20") { addr = settings.usdtBEP20; qr = settings.usdtBEP20Qr; }
+  else { addr = settings.usdtERC20; qr = settings.usdtERC20Qr; }
+  document.getElementById("crAddress").textContent = addr || "—";
+  updateCrCalc();
+
+  const qrBox = document.getElementById("crQrBox");
+  const qrImg = document.getElementById("crQrImg");
+  if (qr && qr.trim() !== "") {
+    qrImg.src = qr;
+    qrImg.onerror = () => { qrBox.style.display = "none"; };
+    qrImg.onload = () => { qrBox.style.display = "block"; };
+    qrBox.style.display = "block";
+  } else {
+    qrBox.style.display = "none";
+    qrImg.removeAttribute("src");
+  }
+}
+
+// ---------- CALC ----------
+function updatePkCalc() {
+  const usd = Number(document.getElementById("pkAmount").value) || 0;
+  const pkr = usd * Number(settings.exchangeRate || 280);
+  document.getElementById("pkCalc").textContent =
+    `You need to send: ${pkr.toLocaleString(undefined, {maximumFractionDigits: 0})} PKR`;
+}
+document.getElementById("pkAmount").addEventListener("input", updatePkCalc);
+
+function updateCrCalc() {
+  const usd = Number(document.getElementById("crAmount").value) || 0;
+  document.getElementById("crCalc").textContent = `You need to send: ${usd.toFixed(2)} USDT`;
+}
+document.getElementById("crAmount").addEventListener("input", updateCrCalc);
+
+// ---------- SUBMIT PK ----------
+document.getElementById("pkSubmit").onclick = async () => {
+  if (!selectedMethod) return alert("No payment method available");
+  const amount = Number(document.getElementById("pkAmount").value);
+  const txId = document.getElementById("pkTxId").value.trim();
+  const sender = document.getElementById("pkSender").value.trim();
+  const senderNum = document.getElementById("pkSenderNum").value.trim();
+
+  if (!amount || amount < 1) return alert("Minimum deposit is $1");
+  if (!txId) return alert("Enter transaction ID");
+  if (!sender) return alert("Enter sender name");
+
+  const btn = document.getElementById("pkSubmit");
+  btn.disabled = true; btn.textContent = "Submitting...";
+
+  try {
+    const pkr = amount * Number(settings.exchangeRate || 280);
+    await addDoc(collection(db, "deposits"), {
+      uid: currentUser.uid, email: currentUser.email,
+      amount, pkrAmount: pkr, exchangeRate: settings.exchangeRate || 280,
+      method: selectedMethod.name || "PK Method",
+      category: "pk", txId, sender, senderNumber: senderNum,
+      status: "pending", createdAt: serverTimestamp()
+    });
+    showSuccess();
+  } catch (e) {
+    alert("Error: " + e.message);
+    btn.disabled = false; btn.textContent = "Submit Deposit Request";
+  }
+};
+
+// ---------- SUBMIT CRYPTO ----------
+document.getElementById("crSubmit").onclick = async () => {
+  const amount = Number(document.getElementById("crAmount").value);
+  const txHash = document.getElementById("crTxHash").value.trim();
+  if (!amount || amount < 1) return alert("Minimum deposit is $1");
+  if (!txHash) return alert("Enter transaction hash");
+
+  const btn = document.getElementById("crSubmit");
+  btn.disabled = true; btn.textContent = "Submitting...";
+
+  try {
+    await addDoc(collection(db, "deposits"), {
+      uid: currentUser.uid, email: currentUser.email,
+      amount, method: cryptoNetwork, category: "crypto",
+      txId: txHash, status: "pending", createdAt: serverTimestamp()
+    });
+    showSuccess();
+  } catch (e) {
+    alert("Error: " + e.message);
+    btn.disabled = false; btn.textContent = "Submit Deposit Request";
+  }
+};
+
+function showSuccess() {
+  document.getElementById("pkPanel").classList.add("hidden");
+  document.getElementById("cryptoPanel").classList.add("hidden");
+  document.getElementById("successBox").classList.remove("hidden");
+  setTimeout(() => window.location.replace("wallet.html"), 3000);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+</script>
+</body>
+</html>
